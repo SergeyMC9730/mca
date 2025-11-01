@@ -1,0 +1,208 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <mcoc/mcoc.h>
+#include <rsb/rsb_array_gen.h>
+#include <fightable/filesystem.h>
+#include <cJSON.h>
+
+unsigned char _mcoPlayerInArray(cJSON *array, const char *pl) {
+    cJSON *element;
+    cJSON_ArrayForEach(element, array) {
+        if (cJSON_IsString(element)) {
+            const char *string = cJSON_GetStringValue(element);
+            if (!strcmp(string, pl)) return 1;
+        }
+    }
+    return 0;
+}
+
+#pragma pack(push, 1)
+struct mco_text_pointer {
+    long ptr;
+    int sz;
+};
+#pragma pack(pop)
+
+RSB_ARRAY_FULL_GEN(struct mco_text_pointer, _long);
+
+struct mco_player_entry {
+    char *username;
+    rsb_array__long *references;
+};
+
+RSB_ARRAY_FULL_GEN(struct mco_player_entry, player_entry);
+
+struct mco_player_entry *_mcoGetPlayerEntry(rsb_array_player_entry *entries, const char *username) {
+    if (!entries || !username) return NULL;
+
+    for (int i = 0; i < entries->len; i++) {
+        struct mco_player_entry *e = entries->objects + i;
+        if (e->username && strcmp(e->username, username) == 0) {
+            // printf("n%s %s\n", username, e->username);
+            return e;
+        }
+    }
+
+    return NULL;
+}
+
+void _mcoFixUsername(char *username) {
+    for (int i = 0; i < strlen(username); i++) {
+        if (username[i] == '/' || username[i] == '\\') username[i] = '-';
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2) {
+        printf("source is not specified\n");
+        return 1;
+    }
+
+    FILE *fp = fopen(argv[1], "r");
+    if (fp == NULL) {
+        printf("cannot open %s\n", argv[1]);
+        return 1;
+    }
+
+    char *buffer = (char *)malloc(MCO_MAX_LINE_LENGTH);
+    char *buffer2 = (char *)malloc(MCO_MAX_LINE_LENGTH);
+    struct mco_chatlog_entry *entry = (struct mco_chatlog_entry *)malloc(sizeof(struct mco_chatlog_entry));
+
+    memset(buffer, 0, MCO_MAX_LINE_LENGTH);
+    memset(buffer2, 0, MCO_MAX_LINE_LENGTH);
+    memset(entry, 0, sizeof(*entry));
+
+    struct tm curday = {};
+    int messages = 0;
+
+    cJSON *cur_instance = cJSON_CreateObject();
+    cJSON *cur_players = cJSON_AddArrayToObject(cur_instance, "players");
+    FILE *cur_chatlog = NULL;
+    rsb_array_player_entry *cur_player_entries = RSBCreateArrayplayer_entry();
+
+    while (fgets(buffer, MCO_MAX_LINE_LENGTH, fp) != NULL) {
+        size_t len = strlen(buffer);
+        if (!len) continue;
+
+        if (buffer[len - 1] == '\n') {
+            buffer[len - 1] = 0;
+        }
+
+        if (!_mcoParseChatlogEntry(buffer, entry)) {
+            continue;
+        }
+
+        _mcoFixUsername(entry->sender);
+
+        // printf("- 1\n");
+
+        time_t unix_timestamp = entry->timestamp;
+        struct tm *time_info = localtime(&unix_timestamp);
+
+        if (time_info != NULL) {
+            if (curday.tm_mday != time_info->tm_mday) {
+                printf("statistics for %d/%d/%d (d/m/y): %d messages\n", curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages);
+
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                _fFsDirectoryCreate(buffer2);
+
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/actors", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                _fFsDirectoryCreate(buffer2);
+
+                // printf("- 2\n");
+
+                if (cur_instance) {
+                    cJSON_AddNumberToObject(cur_instance, "messages", messages);
+                    cJSON_AddNumberToObject(cur_instance, "tm_year", curday.tm_year - 100);
+                    cJSON_AddNumberToObject(cur_instance, "tm_mon", curday.tm_mon + 1);
+                    cJSON_AddNumberToObject(cur_instance, "tm_day", curday.tm_mday);
+                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/meta.json", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                    FILE *fp = fopen(buffer2, "w");
+                    char *meta = cJSON_Print(cur_instance);
+                    fputs(meta, fp);
+                    cJSON_free(meta);
+                    cJSON_Delete(cur_instance);
+                    cur_instance = cJSON_CreateObject();
+                    cur_players = cJSON_AddArrayToObject(cur_instance, "players");
+                }
+                // printf("- 3\n");
+                if (cur_chatlog) {
+                    fclose(cur_chatlog);
+                }
+                // printf("- 4\n");
+                for (int i = 0; i < cur_player_entries->len; i++) {
+                    struct mco_player_entry *e = cur_player_entries->objects + i;
+                    // printf("closing entry for %s\n", e->username);
+                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/actors/%s.bin", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday, e->username);
+                    FILE *pdata = fopen(buffer2, "wb");
+                    for (int j = 0; j < e->references->len; j++) {
+                        struct mco_text_pointer file_ptr = e->references->objects[j];
+                        fwrite(&file_ptr, sizeof(file_ptr), 1, pdata);
+                    }
+                    fclose(pdata);
+                    free(e->username);
+                    RSBDestroy_long(e->references);
+                }
+                // printf("- 5\n");
+                RSBClearplayer_entry(cur_player_entries);
+
+                messages = 0;
+                curday = *time_info;
+
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                _fFsDirectoryCreate(buffer2);
+
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/listing.txt", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                cur_chatlog = fopen(buffer2, "w");
+
+                // printf("- 6\n");
+            } else {
+                if (entry->type == MESSAGE_TYPE_UNKNOWN) continue;
+
+                messages++;
+
+                if (!_mcoPlayerInArray(cur_players, entry->sender)) {
+                    // printf("adding %s to the player list\n", entry->sender);
+                    cJSON_AddItemToArray(cur_players, cJSON_CreateString(entry->sender));
+                }
+                struct mco_player_entry *e = _mcoGetPlayerEntry(cur_player_entries, entry->sender);
+                if (!e) {
+                    struct mco_player_entry new_entry = {};
+                    new_entry.username = strdup(entry->sender);
+                    new_entry.references = RSBCreateArray_long();
+                    RSBAddElementplayer_entry(cur_player_entries, new_entry);
+                    e = _mcoGetPlayerEntry(cur_player_entries, entry->sender);
+                }
+
+                struct mco_text_pointer fptr = {};
+                fptr.ptr = ftell(cur_chatlog);
+
+                switch (entry->type) {
+                    case MESSAGE_TYPE_STANDARD: {
+                        fptr.sz = fprintf(cur_chatlog, "S %s %ld %s\n", entry->sender, unix_timestamp, entry->content);
+                        break;
+                    }
+                    case MESSAGE_TYPE_SERVER_EVENT: {
+                        fptr.sz = fprintf(cur_chatlog, "E %s %ld %s\n", entry->sender, unix_timestamp, entry->content);
+                        break;
+                    }
+                    default: {}
+                }
+
+                RSBAddElement_long(e->references, fptr);
+            }
+        }
+    }
+
+    fclose(fp);
+
+    free(buffer);
+    free(buffer2);
+    free(entry);
+    RSBDestroyplayer_entry(cur_player_entries);
+
+    return 0;
+}

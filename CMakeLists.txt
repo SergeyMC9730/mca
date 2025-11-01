@@ -1,0 +1,94 @@
+
+#          Sergei Baigerov 2025 - 2026.
+# Distributed under the Boost Software License, Version 1.0.
+#    (See accompanying file LICENSE.txt or copy at
+#          https://www.boost.org/LICENSE_1_0.txt)
+
+cmake_minimum_required(VERSION 3.26)
+project(mco_chat_archive LANGUAGES C CXX)
+
+set(CMAKE_EXPORT_COMPILE_COMMANDS On)
+set(FIGHTABLE_COMPILER ${CMAKE_CXX_COMPILER_ID})
+set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+
+set(BUILD_SHARED_LIBS OFF)
+set(ENABLE_CJSON_UNINSTALL OFF)
+set(ENABLE_CJSON_TEST OFF)
+set(ENABLE_TARGET_EXPORT OFF)
+add_subdirectory(ext/cJSON)
+
+add_library(fshared STATIC
+    src/shared/src/string.c
+    src/shared/src/fs_file.c
+    src/shared/src/fs_directory.c
+    src/shared/src/fs_native.c
+)
+target_include_directories(fshared PRIVATE
+    src/shared/inc
+)
+
+if (FIGHTABLE_COMPILER STREQUAL "Clang" AND WIN32)
+    set(ENABLE_CUSTOM_COMPILER_FLAGS OFF)
+endif()
+
+if(UNIX)
+    message(STATUS "Compiling for Unix-like operating systems")
+
+    set(FIGHTABLE_TARGET Unix)
+
+    add_executable(mca-translator
+        src/translator/src/atoi.c
+        src/translator/src/filter.c
+        src/translator/src/main.c
+        src/translator/src/parse.c
+        src/translator/src/timestamp.c
+    )
+    add_compile_definitions(TARGET_UNIX)
+    target_include_directories(mca-translator PRIVATE
+        src/translator/inc
+        src/shared/inc
+        ext/cJSON
+    )
+    target_link_libraries(mca-translator fshared cjson)
+
+    add_executable(mca-search
+        src/search/src/main.c
+    )
+    target_include_directories(mca-search PRIVATE
+        src/search/inc
+        src/shared/inc
+        ext/cJSON
+    )
+    target_link_libraries(mca-search fshared cjson)
+else()
+    message(STATUS "Compiling for unknown platform")
+    set(FIGHTABLE_TARGET Unknown platform)
+    add_compile_definitions(TARGET_UNKNOWN_PLATFORM)
+
+    message(FATAL_ERROR "Fightable does not support targets beyond Unix")
+endif()
+
+include (TestBigEndian)
+TEST_BIG_ENDIAN(IS_BIG_ENDIAN)
+if (IS_BIG_ENDIAN)
+    message(STATUS "Target CPU is big-endian")
+    add_compile_definitions(TARGET_BIG_ENDIAN)
+else ()
+    message(STATUS "Target CPU is little-endian")
+endif ()
+
+set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${FIGHTABLE_COPTS}")
+set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} ${FIGHTABLE_COPTS}")
+# set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS_DEBUG} ${FIGHTABLE_COPTS}")
+
+message(STATUS "")
+message(STATUS "")
+
+message(STATUS "        MCA Compile Settings")
+
+message(STATUS "  Platform: ${FIGHTABLE_TARGET}")
+message(STATUS "  Compiler: ${FIGHTABLE_COMPILER}")
+message(STATUS "  Build type: ${CMAKE_BUILD_TYPE}")
+
+message(STATUS "")
+message(STATUS "")
