@@ -22,6 +22,12 @@ add_library(fshared STATIC
     src/shared/src/fs_file.c
     src/shared/src/fs_directory.c
     src/shared/src/fs_native.c
+    src/shared/src/auchar.c
+    src/shared/src/char.c
+    src/shared/src/cstr.c
+    src/shared/src/int.c
+    src/shared/src/pchar.c
+    src/shared/src/uchar.c
 )
 target_include_directories(fshared PRIVATE
     src/shared/inc
@@ -60,6 +66,16 @@ if(UNIX)
         ext/cJSON
     )
     target_link_libraries(mca-search fshared cjson)
+
+    add_executable(mca-web
+        src/web/src/main.c
+    )
+    target_include_directories(mca-web PRIVATE
+        src/web/inc
+        src/shared/inc
+        ext/cJSON
+    )
+    target_link_libraries(mca-web fshared cjson microhttpd)
 else()
     message(STATUS "Compiling for unknown platform")
     set(FIGHTABLE_TARGET Unknown platform)
