@@ -1,4 +1,6 @@
 
+#include "fightable/string.h"
+#include "rsb/rsb_array_pchar.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -55,6 +57,26 @@ void _mcoFixUsername(char *username) {
     }
 }
 
+void _mcoAddPlayerToBannedList(rsb_array__pchar *banned, const char *username) {
+    for (int i = 0; i < banned->len; i++) {
+        if (strcmp(banned->objects[i], username) == 0) return;
+    }
+    RSBAddElement_pchar(banned, strdup(username));
+}
+void _mcoRemovePlayerFromBannedList(rsb_array__pchar *banned, const char *username) {
+    int id = -1;
+    for (int i = 0; i < banned->len; i++) {
+        if (strcmp(banned->objects[i], username) == 0) {
+            id = i;
+            break;
+        }
+    }
+
+    if (id != -1) {
+        RSBPopElementAtIndex_pchar(banned, id);
+    }
+}
+
 int main(int argc, char **argv) {
     if (argc < 2) {
         printf("source is not specified\n");
@@ -82,6 +104,7 @@ int main(int argc, char **argv) {
     cJSON *cur_players = cJSON_AddArrayToObject(cur_instance, "players");
     FILE *cur_chatlog = NULL;
     rsb_array_player_entry *cur_player_entries = RSBCreateArrayplayer_entry();
+    rsb_array__pchar *cur_banned_players = RSBCreateArray_pchar();
 
     while (fgets(buffer, MCO_MAX_LINE_LENGTH, fp) != NULL) {
         size_t len = strlen(buffer);
@@ -187,6 +210,15 @@ int main(int argc, char **argv) {
                     }
                     case MESSAGE_TYPE_SERVER_EVENT: {
                         fptr.sz = fprintf(cur_chatlog, "E %s %ld %s\n", entry->sender, unix_timestamp, entry->content);
+
+                        if (_fStringStartsWith(entry->content, "was hit with the banhammer")) {
+                            _mcoAddPlayerToBannedList(cur_banned_players, entry->sender);
+                            printf("banning %s\n", entry->sender);
+                        } else if (_fStringStartsWith(entry->content, "has been unbanned")) {
+                            _mcoRemovePlayerFromBannedList(cur_banned_players, entry->sender);
+                            printf("unbanning %s\n", entry->sender);
+                        }
+
                         break;
                     }
                     default: {}
@@ -203,6 +235,17 @@ int main(int argc, char **argv) {
     free(buffer2);
     free(entry);
     RSBDestroyplayer_entry(cur_player_entries);
+
+    cJSON *global_object = cJSON_CreateObject();
+    cJSON *blist = cJSON_CreateStringArray((const char *const *)cur_banned_players->objects, cur_banned_players->len);
+    cJSON_AddItemReferenceToObject(global_object, "banned_players", blist);
+
+    fp = fopen("output/database.json", "w");
+    char *meta = cJSON_Print(global_object);
+    fputs(meta, fp);
+    cJSON_free(meta);
+    cJSON_Delete(global_object);
+    _fCleanupSplittedString(cur_banned_players);
 
     return 0;
 }
