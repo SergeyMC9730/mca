@@ -62,3 +62,24 @@ unsigned char _fFsExists(const char *path, unsigned char is_file) {
     }
     return 2;
 }
+
+// read file in binary mode (rb)
+char *_fFsFileRead(const char *path) {
+    if (!path) return NULL;
+
+    FILE *fp = fopen(path, "rb");
+    if (!fp) return NULL;
+
+    fseek(fp, 0L, SEEK_END);
+
+    long sz = ftell(fp);
+    char *data = (char*)malloc(sz + 1);
+    data[sz] = 0;
+    
+    fseek(fp, 0L, SEEK_SET);
+    fread(data, sizeof(char), sz, fp);
+
+    fclose(fp);
+
+    return data;
+}

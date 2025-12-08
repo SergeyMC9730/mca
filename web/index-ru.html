@@ -1,0 +1,104 @@
+
+<!--
+          Sergei Baigerov 2025.
+ Distributed under the Boost Software License, Version 1.0.
+    (See accompanying file LICENSE.txt or copy at
+          https://www.boost.org/LICENSE_1_0.txt)
+-->
+
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<html>
+    <link rel="stylesheet" href="mca-ui.css">
+    <body>
+        <div class="mca_page">
+            <h1>Архив чата MinecraftOnline (MCA)</h1>
+            <div class="mca_disclaimer">Неофициальный проект. Ни MinecraftOnline, ни MinecraftOnline Chat Archive не связаны с компанией Mojang AB</div>
+            <div class="mca_disclaimer">Создатель MCA: @dogotrigger. За вопросами и подробностями обращайтесь в Телеграм/Дискорд/Твиттер</div>
+            <div class="mca_disclaimer">Версия MCA: v1.0.0</div>
+            <hr>
+            <div class="content" id="content">
+                <b class="mca_title">Добро пожаловать в АЧM!</b>
+                <button class="mca_right_side" onclick="mcaSwitchTheme()">Сменить тему</button>
+                <form action="../" class="mca_right_side">
+                    <input type="submit" class="mca_right_side" value="Назад" />
+                </form>
+                <form action="index.html" class="mca_right_side">
+                    <input type="submit" class="mca_right_side" value="English (US)" />
+                </form>  
+                <br><br>
+                Данный сайт предназначен для просмотра внутриигрового чата сервера под названием MinecraftOnline. Данный проект стал возможен благодаря имеющемуся на сервере ретранслятору в IRC, через который можно просматривать чат сервера, не заходя на него.
+                <br><br>
+                <b class="mca_title">Форматирование текста</b>
+                <br>
+                Каждое сообщение поделено на три части:
+                <ul>
+                    <li class="mca_timestamp">Время</li>
+                    <li class="mca_message_author">Никнейм</li>
+                    <li class="mca_message_content">Что случилось с НИКНЕЙМОМ или что НИКНЕЙМ написал</li>
+                </ul>
+                <br>
+                <i>Время</i> отображается в виде ЧЧ:ММ:СС, где ЧЧ - часы, ММ - минуты и СС - секунды. <b>Здесь используется часовой пояс МСК-3.</b>
+                <br>
+                <i>Никнейм</i> это тот, кто участвовал в событии, сказанном в следующей части. На MinecraftOnline присутствует система ролей, в которой игрок может быть либо <b>участником</b>, <b style="color: #00dfdf;">модератором</b> или <b style="color: #df0000;">админом</b>. Цвет в НИКНЕЙМЕ выражает роль игрока.
+                <br>
+                <div style="display: contents;">
+                    Следующим кусочком является <i>само сообщение</i> или <i>серверное событие</i>. В качестве первого таковым сообщением является то, что написал сам игроком. Если сообщение <class="mca_event_example">полностью подсвечено жёлтым цветом и написано курсивом, то такое сообщение на деле является <b>серверным событием</b>.  
+                </div>
+                <br>
+                <br>
+                Если игрок <b>забанен</b>, то его сообщения в чате отображаются по-иному.
+                <br>
+                <div class="mca_message_banned" title="Причина: потому что пример">
+                    <div class="mca_timestamp">01:02:03</div>
+                    <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
+                    <div class="mca_message_author">Steve</div>
+                    <div class="mca_message_content_banned">Их зачёркнутые сообщения обозначены красным цветом. Чтобы узнать, <b>почему тот или иной игрок был забанен</b>, наведите на сообщение курсор мыши.</div>
+                    <div class="mca_message_perm">(Забанен навсегда)</div>
+                </div>
+                <br><br>
+                <b class="mca_title">Экскурс</b>
+                <br>
+                Данный сайт позволяет просматривать логи сервера за КАКОЙ-ЛИБО ДЕНЬ, или просматривать логи КОНКРЕТНОГО ИГРОКА. Используйте кнопки слева для поиска по первому принципу и кнопки справа по второму.
+                <hr>
+                <div id="date_selector_placeholder" class="date_selector_placeholder">
+                    <i>загрузка... пожалуйста, подождите...</i>
+                </div>
+                <table class="mca_multiple_dates_container">
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <div>
+                                    <div id="date_selector_y" class="date_selector">
+                                    <div class="csmall">Год</div>
+                                    </div>
+                                    <div id="date_selector_m" class="date_selector">
+                                        <div class="csmall">Месяц</div>
+                                    </div>
+                                    <div id="date_selector_d" class="date_selector">
+                                        <div class="csmall">День</div>
+                                </div>
+                                <br>
+                                <button onclick="mcaSearchByDate()">Поиск</button>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_vertical_line"></div>
+                            </th>
+                            <th scope="col">
+                                <div style="transform: scale(1.125);">
+                                    <div class="csmall">Никнейм:</div>
+                                    <input id="mca_username_input">
+                                    <br>
+                                    <button onclick="mcaSearchByUsername()">Поиск</button>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                </table>
+                <hr>
+                <div id="messages"></div>
+            </div>
+        </div>
+    </body>
+    <script type="module" src="mca-logic-preloader-ru.js"></script>
+</html>

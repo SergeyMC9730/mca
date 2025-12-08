@@ -1,0 +1,112 @@
+
+<!--
+          Sergei Baigerov 2025.
+ Distributed under the Boost Software License, Version 1.0.
+    (See accompanying file LICENSE.txt or copy at
+          https://www.boost.org/LICENSE_1_0.txt)
+-->
+
+<!DOCTYPE html>
+<meta charset="UTF-8">
+<html>
+    <link rel="stylesheet" href="mca-ui.css">
+    <body>
+        <div class="mca_page">
+            <h1>MinecraftOnline Chat Archive</h1>
+            <div class="mca_disclaimer">Unoffical project; nor MinecraftOnline or MinecraftOnline Chat Archive are affiliated with Mojang AB</div>
+            <div class="mca_disclaimer">MCA's creator: @dogotrigger. Contact this player in Telegram/Discord/Twitter for more info</div>
+            <div class="mca_disclaimer">MCA version: v1.0.0</div>
+            <hr>
+            <div class="content" id="content">
+                <b class="mca_title">Welcome to the MCA!</b>
+                <button class="mca_right_side" onclick="mcaSwitchTheme()">Switch Theme</button>
+                <form action="../index-en.html" class="mca_right_side">
+                    <input type="submit" class="mca_right_side" value="Back" />
+                </form> 
+                <form action="index-ru.html" class="mca_right_side">
+                    <input type="submit" class="mca_right_side" value="Russian" />
+                </form>                
+                <br><br>
+                This website is made for browsing through the in-game chatlogs of the server called MinecraftOnline. This project made possible by the IRC bridge which allows storing and viewing Minecraft chatlog without being joined to server.
+                <br><br>
+                <b class="mca_title">Formatting</b>
+                <br>
+                Each message is split into three sections:
+                <ul>
+                    <li class="mca_timestamp">Timestamp</li>
+                    <li class="mca_message_author">Username</li>
+                    <li class="mca_message_content">What happened to USERNAME or what did USERNAME send</li>
+                </ul>
+                <br>
+                <i>Timestamp</i> is displayed as HH:MM:SS, where HH is hours, MM - minutes, and SS are seconds. <b>Timezone on this website is UTC+0.</b>
+                <br>
+                <i>Username</i> is whoever was involed in an action described after second section. MinecraftOnline have role system where a player can be either a <b>standard player</b>, <b style="color: #00dfdf;">moderator</b> or <b style="color: #df0000;">an admin</b>. Color in the username section represents these three roles.
+                <br>
+                <div style="display: contents;">
+                    Last section is the <i>chat message</i> or <i>server event</i>. As of first it might be what certain player typed into in-game chat. If a message <class="mca_event_example">is fully in yellow and italic then this message is a <b>server event</b>.  
+                </div>
+                <br>
+                <br>
+                If the player is <b>banned</b> then their messages are displayed differently.
+                <br>
+                <div class="mca_message_banned" title="Banned for: being just an example">
+                    <div class="mca_timestamp">01:02:03</div>
+                    <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
+                    <div class="mca_message_author">Steve</div>
+                    <div class="mca_message_content_banned">Their messages are highlighted and crossed out. You can hover on such chat message to see <b>why they were been banned</b>.</div>
+                    <div class="mca_message_perm">(Permanently banned)</div>
+                </div>
+                <br><br>
+                <b class="mca_title">How to use</b>
+                <br>
+                This website allows searching through logs of SPECIFIC DAYS or logs of SPECIFIC PLAYERS. Use buttons on the left to search using first variant and buttons on the right to search using second variant.
+                <hr>
+                <div id="date_selector_placeholder" class="date_selector_placeholder">
+                    <i>loading... please, wait...</i>
+                </div>
+                <table class="mca_multiple_dates_container">
+                    <thead>
+                        <tr>
+                            <th scope="col">
+                                <div>
+                                    <div id="date_selector_y" class="date_selector">
+                                    <div class="csmall">Year</div>
+                                    </div>
+                                    <div id="date_selector_m" class="date_selector">
+                                        <div class="csmall">Month</div>
+                                    </div>
+                                    <div id="date_selector_d" class="date_selector">
+                                        <div class="csmall">Day</div>
+                                </div>
+                                <br>
+                                <button onclick="mcaSearchByDate()">Search</button>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_vertical_line"></div>
+                            </th>
+                            <th scope="col">
+                                <div style="transform: scale(1.125);">
+                                    <div class="csmall">Nickname:</div>
+                                    <input id="mca_username_input">
+                                    <div style="display: none;">
+                                        <input type="checkbox" id="nick-begin" unchecked/>
+                                        <label class="csmall">Search by nick beginning</label>
+                                    </div>
+                                    <div style="display: none;">
+                                        <input type="checkbox" id="nick-case-ins" checked/>
+                                        <label class="csmall">Case-insensentive</label>
+                                    </div>
+                                    <br>
+                                    <button onclick="mcaSearchByUsername()">Search</button>
+                                </div>
+                            </th>
+                        </tr>
+                    </thead>
+                </table>
+                <hr>
+                <div id="messages"></div>
+            </div>
+        </div>
+    </body>
+    <script type="module" src="mca-logic-preloader-en.js"></script>
+</html>

@@ -34,6 +34,9 @@ unsigned char _fFsFileCopy(const char *path, const char *destination_path);
 // 2 - path exists (directory entry) and is_file is 1
 unsigned char _fFsExists(const char *path, unsigned char is_file);
 
+// read file in binary mode (rb)
+char *_fFsFileRead(const char *path);
+
 #ifdef __cplusplus
 }
 #endif

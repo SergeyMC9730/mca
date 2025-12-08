@@ -1,4 +1,9 @@
 
+//          Sergei Baigerov 2025.
+// Distributed under the Boost Software License, Version 1.0.
+//    (See accompanying file LICENSE.txt or copy at
+//          https://www.boost.org/LICENSE_1_0.txt)
+
 #include "fightable/string.h"
 #include "rsb/rsb_array_pchar.h"
 #include <stdio.h>
@@ -57,10 +62,15 @@ void _mcoFixUsername(char *username) {
     }
 }
 
-void _mcoAddPlayerToBannedList(rsb_array__pchar *banned, const char *username) {
-    for (int i = 0; i < banned->len; i++) {
-        if (strcmp(banned->objects[i], username) == 0) return;
+unsigned char _mcoStringInList(rsb_array__pchar *l, char *req) {
+    for (int i = 0; i < l->len; i++) {
+        if (strcmp(l->objects[i], req) == 0) return 1;
     }
+    return 0;
+}
+
+void _mcoAddPlayerToBannedList(rsb_array__pchar *banned, const char *username) {
+    if (_mcoStringInList(banned, username)) return;
     RSBAddElement_pchar(banned, strdup(username));
 }
 void _mcoRemovePlayerFromBannedList(rsb_array__pchar *banned, const char *username) {
@@ -82,12 +92,29 @@ int main(int argc, char **argv) {
         printf("source is not specified\n");
         return 1;
     }
+    if (argc < 3) {
+        printf("source provider is not specified\n");
+        return 1;
+    }
 
     FILE *fp = fopen(argv[1], "r");
     if (fp == NULL) {
         printf("cannot open %s\n", argv[1]);
         return 1;
     }
+
+    enum mco_archiver_type archiver;
+    if (strcmp(argv[2], "weechat") == 0) {
+        archiver = ARCHIVER_WEECHAT;
+    } else if (strcmp(argv[2], "irssi") == 0) {
+        archiver = ARCHIVER_IRSSI;
+    } else {
+        printf("unknown archiver. available variants: weechat;irssi\n");
+        fclose(fp);
+        return 1;
+    }
+
+    printf("archiver type: %d\n",archiver);
 
     char *buffer = (char *)malloc(MCO_MAX_LINE_LENGTH);
     char *buffer2 = (char *)malloc(MCO_MAX_LINE_LENGTH);
@@ -105,6 +132,7 @@ int main(int argc, char **argv) {
     FILE *cur_chatlog = NULL;
     rsb_array_player_entry *cur_player_entries = RSBCreateArrayplayer_entry();
     rsb_array__pchar *cur_banned_players = RSBCreateArray_pchar();
+    rsb_array__pchar *cur_unbanned_players = RSBCreateArray_pchar();
 
     while (fgets(buffer, MCO_MAX_LINE_LENGTH, fp) != NULL) {
         size_t len = strlen(buffer);
@@ -114,11 +142,17 @@ int main(int argc, char **argv) {
             buffer[len - 1] = 0;
         }
 
-        if (!_mcoParseChatlogEntry(buffer, entry)) {
+        if (!_mcoParseChatlogEntry(buffer, entry, archiver)) {
             continue;
         }
 
         _mcoFixUsername(entry->sender);
+
+        // if (entry->type != MESSAGE_TYPE_UNKNOWN) {
+        //     printf("%d %ld %s %s\n", entry->type, entry->timestamp, entry->sender, entry->content);
+        //     continue;
+        // }
+        // continue;
 
         // printf("- 1\n");
 
@@ -213,11 +247,13 @@ int main(int argc, char **argv) {
 
                         if (_fStringStartsWith(entry->content, "was hit with the banhammer")) {
                             _mcoAddPlayerToBannedList(cur_banned_players, entry->sender);
-                            printf("banning %s\n", entry->sender);
+                            _mcoRemovePlayerFromBannedList(cur_unbanned_players, entry->sender);
+                            // printf("banning %s\n", entry->sender);
                         } else if (_fStringStartsWith(entry->content, "has been unbanned")) {
                             _mcoRemovePlayerFromBannedList(cur_banned_players, entry->sender);
                             printf("unbanning %s\n", entry->sender);
-                        }
+                            _mcoAddPlayerToBannedList(cur_unbanned_players, entry->sender);
+                        }   
 
                         break;
                     }
@@ -236,6 +272,40 @@ int main(int argc, char **argv) {
     free(entry);
     RSBDestroyplayer_entry(cur_player_entries);
 
+    if (_fFsExists("output/database.json", 1)) {
+        printf("preexisting database.json is available. merging data\n");
+        char *old_data_raw = _fFsFileRead("output/database.json");
+        cJSON *old_data = cJSON_Parse(old_data_raw);
+
+        cJSON *bpl = cJSON_GetObjectItem(old_data, "banned_players");
+        cJSON *global_object = cJSON_CreateObject();
+
+        cJSON *blist = cJSON_CreateArray();
+        cJSON *b;
+        cJSON_ArrayForEach(b, bpl) {
+            char *string = cJSON_GetStringValue(b);
+            if (!_mcoStringInList(cur_unbanned_players, string)) {
+                cJSON_AddItemReferenceToArray(blist, cJSON_CreateString(string));
+            }
+        }
+        for (int i = 0; i < cur_banned_players->len; i++) {
+            cJSON_AddItemReferenceToArray(blist, cJSON_CreateString(cur_banned_players->objects[i]));
+        }
+
+        cJSON_DeleteItemFromObject(old_data, "banned_players");
+        cJSON_AddItemReferenceToObject(old_data, "banned_players", blist);
+
+        fp = fopen("output/database.json", "w");
+        char *meta = cJSON_Print(old_data);
+        fputs(meta, fp);
+        cJSON_free(meta);
+        cJSON_Delete(old_data);
+        cJSON_Delete(blist);
+        _fCleanupSplittedString(cur_banned_players);
+        _fCleanupSplittedString(cur_unbanned_players);
+        return 0;
+    }
+
     cJSON *global_object = cJSON_CreateObject();
     cJSON *blist = cJSON_CreateStringArray((const char *const *)cur_banned_players->objects, cur_banned_players->len);
     cJSON_AddItemReferenceToObject(global_object, "banned_players", blist);
@@ -245,7 +315,9 @@ int main(int argc, char **argv) {
     fputs(meta, fp);
     cJSON_free(meta);
     cJSON_Delete(global_object);
+    cJSON_Delete(blist);
     _fCleanupSplittedString(cur_banned_players);
+    _fCleanupSplittedString(cur_unbanned_players);
 
     return 0;
 }

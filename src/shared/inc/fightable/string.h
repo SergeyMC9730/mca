@@ -29,6 +29,8 @@ unsigned char _fStringStartsWith(const char *str, const char *substr);
 
 char *_fStringUrlToFile(const char *url, const char *prefix_path);
 
+void _fStringReplaceAscii(char *string, char find, char replace);
+
 #ifdef __cplusplus
 }
 #endif

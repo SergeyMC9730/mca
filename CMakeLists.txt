@@ -1,5 +1,5 @@
 
-#          Sergei Baigerov 2025 - 2026.
+#          Sergei Baigerov 2025.
 # Distributed under the Boost Software License, Version 1.0.
 #    (See accompanying file LICENSE.txt or copy at
 #          https://www.boost.org/LICENSE_1_0.txt)
@@ -48,6 +48,7 @@ if(UNIX)
         src/translator/src/main.c
         src/translator/src/parse.c
         src/translator/src/timestamp.c
+        src/translator/src/irssi_specific.c
     )
     add_compile_definitions(TARGET_UNIX)
     target_include_directories(mca-translator PRIVATE
@@ -69,6 +70,12 @@ if(UNIX)
 
     add_executable(mca-web
         src/web/src/main.c
+        src/web/src/api.c
+        src/web/src/connection.c
+        src/web/src/get_logs.c
+        src/web/src/get_record.c
+        src/web/src/get_user_logs.c
+        src/web/src/send_data.c
     )
     target_include_directories(mca-web PRIVATE
         src/web/inc

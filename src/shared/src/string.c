@@ -186,3 +186,13 @@ char *_fStringUrlToFile(const char *url, const char *prefix_path) {
 unsigned char _fStringStartsWith(const char *str, const char *substr) {
     return strncmp(str, substr, strlen(substr)) == 0;
 }
+
+void _fStringReplaceAscii(char *string, char find, char replace) {
+    if (!string || !find || !replace) return;
+
+    for (unsigned int i = 0; i < strlen(string); i++) {
+        if (string[i] == find) {
+            string[i] = replace;
+        }
+    }
+}
