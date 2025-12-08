@@ -18,7 +18,7 @@ const MCA_LOOKUP = {
     },
     "mca.player.ban.spoiler": {
         "en": "(Permanently banned)",
-        "ru": "Забанен навсегда"
+        "ru": "(Забанен навсегда)"
     },
     "mca.search.no_results": {
         "en": "No results :(",
