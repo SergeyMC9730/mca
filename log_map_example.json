@@ -1,0 +1,11 @@
+{
+    "destination": "output_test",
+    "mapping": [
+        {
+            "file": "irc.esper.#minecraftonline.weechatlog",
+            "format": "weechat",
+            "periods": ["oct 2024"],
+            "timezone": 8
+        }
+    ]
+}

@@ -1,16 +1,17 @@
 
-//          Sergei Baigerov 2025.
+//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
 
 #include <mcoc/mcoc.h>
 #include <string.h>
+#include <stdio.h>
 
 unsigned char _mcoParseChatlogEntryWeechat(const char *in_line, struct mco_chatlog_entry *in_result) {
     if (!in_line || !in_result || strlen(in_line) < 19) return 0;
 
-    in_result->timestamp = _mcoUnixFromIrcTimestamp(in_line, 8, ARCHIVER_WEECHAT, NULL);
+    in_result->timestamp = _mcoUnixFromIrcTimestamp(in_line, in_result->timezone_offset, ARCHIVER_WEECHAT, NULL);
     const char *content_start = _mcoFilterChatlogEntry(in_line, ARCHIVER_WEECHAT);
 
     if (!content_start) {
@@ -99,23 +100,30 @@ unsigned char _mcoParseChatlogEntryIrssi(const char *in_line, struct mco_chatlog
 
     if (!in_line || !in_result) return 0;
 
+
     if (_mcoIrssiIsLogEvent(in_line)) {
         if (strstr(in_line, " opened ")) {
-            _mcoIrssiGetLogDate(in_line, in_result->irssi_date);
+            char *res = _mcoIrssiGetLogDate(in_line, in_result->irssi_date);
+            // printf("opened %s\n", res);
+            
+            in_result->timestamp = _mcoUnixFromIrcTimestamp(res, in_result->timezone_offset, ARCHIVER_IRSSI, in_result->irssi_date);
         }
         return 0;
     }
 
     if (strncmp(in_line, "--- Day changed ", 16) == 0) {
-        _mcoIrssiGetLogDate(in_line, in_result->irssi_date);
+        char *res = _mcoIrssiGetLogDate(in_line, in_result->irssi_date);
+        // printf("day changed %s\n", res);
+
+        in_result->timestamp = _mcoUnixFromIrcTimestamp(res, in_result->timezone_offset, ARCHIVER_IRSSI, in_result->irssi_date);
         return 0;
     }
 
-    char time_part[9] = {0};
-    strncpy(time_part, in_line, 8);
-    in_result->timestamp = _mcoUnixFromIrcTimestamp(time_part, -6, ARCHIVER_IRSSI, in_result->irssi_date);
+    memcpy(in_result->irssi_date + 11, in_line, 5);
+    in_result->timestamp = _mcoUnixFromIrcTimestamp(in_result->irssi_date, in_result->timezone_offset, ARCHIVER_IRSSI, in_result->irssi_date);
 
     const char *content_start = _mcoIrssiGetIncompleteTimestamp(in_line);
+    // printf("line=%s\n", in_line);
     if (!content_start) {
         in_result->type = MESSAGE_TYPE_UNKNOWN;
         return 0;

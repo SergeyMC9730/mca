@@ -1,11 +1,11 @@
 
-//          Sergei Baigerov 2025.
+//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
 
-#include "fightable/string.h"
-#include "rsb/rsb_array_pchar.h"
+#include <fightable/string.h>
+#include <rsb/rsb_array_pchar.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -28,8 +28,8 @@ unsigned char _mcoPlayerInArray(cJSON *array, const char *pl) {
 
 #pragma pack(push, 1)
 struct mco_text_pointer {
-    long ptr;
-    int sz;
+    unsigned long ptr;
+    size_t sz;
 };
 #pragma pack(pop)
 
@@ -70,7 +70,7 @@ unsigned char _mcoStringInList(rsb_array__pchar *l, char *req) {
 }
 
 void _mcoAddPlayerToBannedList(rsb_array__pchar *banned, const char *username) {
-    if (_mcoStringInList(banned, username)) return;
+    if (_mcoStringInList(banned, (char*)username)) return;
     RSBAddElement_pchar(banned, strdup(username));
 }
 void _mcoRemovePlayerFromBannedList(rsb_array__pchar *banned, const char *username) {
@@ -87,26 +87,21 @@ void _mcoRemovePlayerFromBannedList(rsb_array__pchar *banned, const char *userna
     }
 }
 
-int main(int argc, char **argv) {
-    if (argc < 2) {
-        printf("source is not specified\n");
-        return 1;
-    }
-    if (argc < 3) {
-        printf("source provider is not specified\n");
-        return 1;
-    }
+char *__current_dest = "output";
 
-    FILE *fp = fopen(argv[1], "r");
+int process_logfile(const char *path, const char *provider, int timezone_offset, struct mca_period *periods, size_t periods_sz) {
+    unsigned char usp = periods && periods_sz != 0;
+    
+    FILE *fp = fopen(path, "r");
     if (fp == NULL) {
-        printf("cannot open %s\n", argv[1]);
+        printf("cannot open \"%s\"\n", path);
         return 1;
     }
 
     enum mco_archiver_type archiver;
-    if (strcmp(argv[2], "weechat") == 0) {
+    if (strcmp(provider, "weechat") == 0) {
         archiver = ARCHIVER_WEECHAT;
-    } else if (strcmp(argv[2], "irssi") == 0) {
+    } else if (strcmp(provider, "irssi") == 0) {
         archiver = ARCHIVER_IRSSI;
     } else {
         printf("unknown archiver. available variants: weechat;irssi\n");
@@ -124,6 +119,8 @@ int main(int argc, char **argv) {
     memset(buffer2, 0, MCO_MAX_LINE_LENGTH);
     memset(entry, 0, sizeof(*entry));
 
+    entry->timezone_offset = timezone_offset;
+
     struct tm curday = {};
     int messages = 0;
 
@@ -133,6 +130,8 @@ int main(int argc, char **argv) {
     rsb_array_player_entry *cur_player_entries = RSBCreateArrayplayer_entry();
     rsb_array__pchar *cur_banned_players = RSBCreateArray_pchar();
     rsb_array__pchar *cur_unbanned_players = RSBCreateArray_pchar();
+
+    int messages_skipped = 0;
 
     while (fgets(buffer, MCO_MAX_LINE_LENGTH, fp) != NULL) {
         size_t len = strlen(buffer);
@@ -157,16 +156,24 @@ int main(int argc, char **argv) {
         // printf("- 1\n");
 
         time_t unix_timestamp = entry->timestamp;
-        struct tm *time_info = localtime(&unix_timestamp);
+
+        if (usp) {
+            if (!_mcoTimestampInPeriods(unix_timestamp, periods, periods_sz)) {
+                messages_skipped++;
+                continue;
+            }
+        }
+
+        struct tm *time_info = gmtime(&unix_timestamp);
 
         if (time_info != NULL) {
             if (curday.tm_mday != time_info->tm_mday) {
-                printf("statistics for %d/%d/%d (d/m/y): %d messages\n", curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages);
+                printf("statistics for %d/%d/%d (d/m/y): %d messages (usp=%d)\n", curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages, (int)usp);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/actors", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actors", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
                 // printf("- 2\n");
@@ -176,7 +183,7 @@ int main(int argc, char **argv) {
                     cJSON_AddNumberToObject(cur_instance, "tm_year", curday.tm_year - 100);
                     cJSON_AddNumberToObject(cur_instance, "tm_mon", curday.tm_mon + 1);
                     cJSON_AddNumberToObject(cur_instance, "tm_day", curday.tm_mday);
-                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/meta.json", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/meta.json", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                     FILE *fp = fopen(buffer2, "w");
                     char *meta = cJSON_Print(cur_instance);
                     fputs(meta, fp);
@@ -193,7 +200,7 @@ int main(int argc, char **argv) {
                 for (int i = 0; i < cur_player_entries->len; i++) {
                     struct mco_player_entry *e = cur_player_entries->objects + i;
                     // printf("closing entry for %s\n", e->username);
-                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/actors/%s.bin", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday, e->username);
+                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actors/%s.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday, e->username);
                     FILE *pdata = fopen(buffer2, "wb");
                     for (int j = 0; j < e->references->len; j++) {
                         struct mco_text_pointer file_ptr = e->references->objects[j];
@@ -209,10 +216,10 @@ int main(int argc, char **argv) {
                 messages = 0;
                 curday = *time_info;
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d", __current_dest,  curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "output/%d/%d/%d/listing.txt", curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/listing.txt", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 cur_chatlog = fopen(buffer2, "w");
 
                 // printf("- 6\n");
@@ -272,9 +279,12 @@ int main(int argc, char **argv) {
     free(entry);
     RSBDestroyplayer_entry(cur_player_entries);
 
-    if (_fFsExists("output/database.json", 1)) {
+    char *database_path = (char *)malloc(1024);
+    snprintf(database_path, 1024, "%s/database.json", __current_dest);
+
+    if (_fFsExists(database_path, 1, 0)) {
         printf("preexisting database.json is available. merging data\n");
-        char *old_data_raw = _fFsFileRead("output/database.json");
+        char *old_data_raw = _fFsFileRead(database_path);
         cJSON *old_data = cJSON_Parse(old_data_raw);
 
         cJSON *bpl = cJSON_GetObjectItem(old_data, "banned_players");
@@ -295,7 +305,7 @@ int main(int argc, char **argv) {
         cJSON_DeleteItemFromObject(old_data, "banned_players");
         cJSON_AddItemReferenceToObject(old_data, "banned_players", blist);
 
-        fp = fopen("output/database.json", "w");
+        fp = fopen(database_path, "w");
         char *meta = cJSON_Print(old_data);
         fputs(meta, fp);
         cJSON_free(meta);
@@ -303,6 +313,7 @@ int main(int argc, char **argv) {
         cJSON_Delete(blist);
         _fCleanupSplittedString(cur_banned_players);
         _fCleanupSplittedString(cur_unbanned_players);
+        free(database_path);
         return 0;
     }
 
@@ -318,6 +329,198 @@ int main(int argc, char **argv) {
     cJSON_Delete(blist);
     _fCleanupSplittedString(cur_banned_players);
     _fCleanupSplittedString(cur_unbanned_players);
+    free(database_path);
+
+    printf("%s: %d messages were skipped\n", path, messages_skipped);
 
     return 0;
+}
+
+int process_logmap(const char *path) {
+    FILE *fp = fopen(path, "r");
+    if (fp == NULL) {
+        printf("cannot open \"%s\"\n", path);
+        return 1;
+    }
+
+    fseek(fp, 0, SEEK_END);
+    size_t sz = ftell(fp);
+    rewind(fp);
+    
+    char *buffer = (char*)malloc(sz * sizeof(char));
+    memset(buffer, 0, sz * sizeof(char));
+    fread(buffer, 1, sz, fp);
+    buffer[sz] = 0;
+    printf("log map: read complete\n");
+
+    fclose(fp);
+
+    cJSON *map = cJSON_Parse(buffer);
+    free(buffer);
+    printf("log map: parse complete\n");
+
+    if (!cJSON_IsObject(map)) {
+        printf("log map: invalid format. root should be an object\n");
+        cJSON_Delete(map);
+        return 1;
+    }
+
+    char *destination = "output";
+    if (cJSON_HasObjectItem(map, "destination")) {
+        cJSON *destination_obj = cJSON_GetObjectItem(map, "destination");
+        if (cJSON_IsString(destination_obj)) {
+            destination = cJSON_GetStringValue(destination_obj);
+        } else {
+            printf("log map: invalid format. root.destination should be a string\n");
+            cJSON_Delete(map);
+            return 1;
+        }
+    }
+    printf("log map: destination: %s\n", destination);
+
+    if (!cJSON_HasObjectItem(map, "mapping")) {
+        printf("log map: no mappings available\n");
+        cJSON_Delete(map);
+        return 1;
+    }
+
+    cJSON *mappings_obj = cJSON_GetObjectItem(map, "mapping");
+    if (!cJSON_IsArray(mappings_obj)) {
+        printf("log map: invalid format. root.mapping should be an array\n");
+        cJSON_Delete(map);
+        return 1;
+    }
+
+    size_t i = 0;
+    cJSON *mapping_el;
+    cJSON_ArrayForEach(mapping_el, mappings_obj) {
+        if (!cJSON_IsObject(mapping_el)) {
+            printf("log map: invalid format. root.mapping[%ld] should be an object\n", i);
+            cJSON_Delete(map);
+            return 1;
+        }
+
+        char *file = NULL;
+        char *format = NULL;
+        struct mca_period *periods = NULL;
+        size_t periods_sz = 0;
+        int timezone = 0;
+
+        cJSON *file_obj = cJSON_GetObjectItem(mapping_el, "file");
+        cJSON *format_obj = cJSON_GetObjectItem(mapping_el, "format");
+        cJSON *periods_obj = cJSON_GetObjectItem(mapping_el, "periods");
+        cJSON *timezone_obj = cJSON_GetObjectItem(mapping_el, "timezone");
+
+        if (!file_obj) {
+            printf("log map: not found: root.mapping[%ld].file\n", i);
+            cJSON_Delete(map);
+            return 1;
+        } else {
+            if (!cJSON_IsString(file_obj)) {
+                printf("log map: invalid format. root.mapping[%ld].file should be a string\n", i);
+                cJSON_Delete(map);
+                return 1;
+            }
+            file = cJSON_GetStringValue(file_obj);
+        }
+        if (!format_obj) {
+            printf("log map: not found: root.mapping[%ld].format\n", i);
+            cJSON_Delete(map);
+            return 1;
+        } else {
+            if (!cJSON_IsString(format_obj)) {
+                printf("log map: invalid format. root.mapping[%ld].file should be a string\n", i);
+                cJSON_Delete(map);
+                return 1;
+            }
+            format = cJSON_GetStringValue(format_obj);
+        }
+        if (periods_obj) {
+            if (!cJSON_IsArray(periods_obj)) {
+                printf("log map: invalid format. root.mapping[%ld].periods should be an array\n", i);
+                cJSON_Delete(map);
+                return 1;
+            }
+
+            periods_sz = cJSON_GetArraySize(periods_obj);
+            periods = (struct mca_period*)malloc(periods_sz * sizeof(struct mca_period));
+
+            size_t j = 0;
+            cJSON *period_el;
+            cJSON_ArrayForEach(period_el, periods_obj) {
+                if (!cJSON_IsString(period_el)) {
+                    printf("log map: invalid format. root.mapping[%ld].periods[%ld] should be a string\n", i, j);
+                    cJSON_Delete(map);
+                    free(periods);
+                    return 1;
+                }
+
+                char *pstring = cJSON_GetStringValue(period_el);
+                periods[j] = _mcoGenPeriod(pstring);
+
+                if (periods[j].month <= 0 || periods[j].year < 2009) {
+                    printf("log map: root.mapping[%ld].periods[%ld]: invalid date %d.%d\n", i, j, periods[j].month, periods[j].year);
+                    cJSON_Delete(map);
+                    free(periods);
+                    return 1;
+                }
+                printf("log map: root.mapping[%ld].periods[%ld]: date %d.%d\n", i, j, periods[j].month, periods[j].year);
+            
+                j++;
+            }
+        }
+
+        if (timezone_obj) {
+            if (!cJSON_IsNumber(timezone_obj)) {
+                printf("log map: invalid format. root.mapping[%ld].timezone should be a number\n", i);
+                cJSON_Delete(map);
+                if (periods) free(periods);
+                return 1;
+            }
+
+            timezone = (int)cJSON_GetNumberValue(timezone_obj);
+        }
+
+        printf("log map: root.mapping[%ld]: %s %s %d\n", i, file, format, timezone);
+        
+        __current_dest = (destination) ? destination : "output";
+        if (process_logfile(file, format, timezone, periods, periods_sz) == 1) {
+            printf("log map: root.mapping[%ld]: failed\n", i);
+            cJSON_Delete(map);
+            if (periods) free(periods);
+            return 1;
+        }
+
+        i++;
+    }
+
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    int timezone_offset = 0;
+
+    if (argc < 2) {
+        printf("source is not specified\n");
+        return 1;
+    }
+    if (argc < 3) {
+        if (strstr(argv[1], "log_map") && strstr(argv[1], ".json")) {
+            printf("seems, that log mapping was provided. trying to parse it\n");
+            return process_logmap(argv[1]);
+        } else {
+            printf("source provider is not specified\n");
+            return 1;
+        }
+    }
+    if (argc < 4) {
+        printf("timezone offset is not specified; guessing it is '0' (0 hours from GMT)\n");
+    } else {
+        timezone_offset = atoi(argv[3]);
+        char p = '+';
+        if (timezone_offset < 0) p = '\0';
+        printf("timezone: GMT%c%d\n", p, timezone_offset);
+    }
+
+    return process_logfile(argv[1], argv[2], timezone_offset, NULL, 0);
 }

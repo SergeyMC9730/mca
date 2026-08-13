@@ -49,6 +49,7 @@ if(UNIX)
         src/translator/src/parse.c
         src/translator/src/timestamp.c
         src/translator/src/irssi_specific.c
+        src/translator/src/period_gen.c
     )
     add_compile_definitions(TARGET_UNIX)
     target_include_directories(mca-translator PRIVATE
@@ -76,6 +77,10 @@ if(UNIX)
         src/web/src/get_record.c
         src/web/src/get_user_logs.c
         src/web/src/send_data.c
+        src/web/src/get_web_info.c
+        src/web/src/render_chat.c
+        src/web/src/post_reader.c
+        src/web/src/connection_end.c
     )
     target_include_directories(mca-web PRIVATE
         src/web/inc
@@ -88,7 +93,7 @@ else()
     set(FIGHTABLE_TARGET Unknown platform)
     add_compile_definitions(TARGET_UNKNOWN_PLATFORM)
 
-    message(FATAL_ERROR "Fightable does not support targets beyond Unix")
+    message(FATAL_ERROR "MCA does not support targets beyond Unix")
 endif()
 
 include (TestBigEndian)

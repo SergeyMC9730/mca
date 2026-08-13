@@ -8,9 +8,9 @@
 
 #include <time.h>
 
-#define MCO_MAX_LINE_LENGTH 512
-#define MCO_MAX_NAME_LENGTH 64
-#define MCO_MAX_MESSAGE_LENGTH 512
+#define MCO_MAX_LINE_LENGTH 1024
+#define MCO_MAX_NAME_LENGTH 128
+#define MCO_MAX_MESSAGE_LENGTH 1024
 
 enum mco_message_type {
     MESSAGE_TYPE_STANDARD,
@@ -30,6 +30,13 @@ struct mco_chatlog_entry {
     char content[MCO_MAX_MESSAGE_LENGTH];
 
     char irssi_date[MCO_MAX_MESSAGE_LENGTH];
+
+    int timezone_offset; // 8 -6
+};
+
+struct mca_period {
+    int month;
+    int year;
 };
 
 time_t _mcoUnixFromIrcTimestamp(const char *in_datetime, int utc_offset, enum mco_archiver_type archiver, const char *ext);
@@ -43,3 +50,7 @@ char *_mcoIrssiGetLogDate(const char *event_line, char *buffer);
 const char* _mcoIrssiGetIncompleteTimestamp(const char *line);
 const char *_mcoIrssiSkipSpaces(const char *line);
 const char *_mcoIrssiFindBridge(const char *line);
+
+struct mca_period _mcoGenPeriod(const char *pstring); 
+unsigned char _mcoTimestampInPeriods(time_t t, struct mca_period *p, size_t psz);
+unsigned char _mcoTimestampInPeriod(time_t t, struct mca_period p);

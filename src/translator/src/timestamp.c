@@ -1,15 +1,15 @@
 
-//          Sergei Baigerov 2025.
+//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
 
-#include <mcoc/mcoc.h>
 #define _XOPEN_SOURCE
-#include <stdlib.h>
-#include <string.h>
+#define _GNU_SOURCE
+#include <mcoc/mcoc.h>
 #include <stdio.h>
 #include <time.h>
+#include <string.h>
 
 time_t _mcoUnixFromIrcTimestamp(const char *datetime, int utc_offset, enum mco_archiver_type archiver, const char *ext) {
     switch (archiver) {
@@ -23,22 +23,16 @@ time_t _mcoUnixFromIrcTimestamp(const char *datetime, int utc_offset, enum mco_a
             tm.tm_min = _mcoAtoi(datetime + 14, 2);
             tm.tm_sec = _mcoAtoi(datetime + 17, 2);
 
-            return mktime(&tm) - (utc_offset * 60 * 60);
+            return timegm(&tm) - (utc_offset * 60 * 60);
         }
         case ARCHIVER_IRSSI: {
             struct tm tm = {0};
-            char full_datetime[32];
-            
-            if (strlen(datetime) == 5) {
-                snprintf(full_datetime, sizeof(full_datetime), "%s %s:00", ext, datetime);
-            } else {
-                snprintf(full_datetime, sizeof(full_datetime), "%s %s", ext, datetime);
+
+            if (strptime(datetime, "%a %b %d %H:%M:%S %Y", &tm) == NULL) {
+                return -1;  // Parsing failed
             }
 
-            memcpy(full_datetime + 11, datetime, 5);
-            full_datetime[strlen(full_datetime) - 7] = 0;
-
-            return mktime(&tm) - (utc_offset * 60 * 60);
+            return timegm(&tm) - (utc_offset * 60 * 60);
         }
     }
 }

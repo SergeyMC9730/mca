@@ -10,7 +10,7 @@
 #include <string.h>
 #include <stdio.h>
 
-int _mcoProcessApiGetRecord(struct MHD_Connection *connection, const char *req) {
+int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req) {
     char *dir_buffer = (char *)malloc(1024);
     snprintf(dir_buffer, 1024, "output%s", req + 10);
 
@@ -25,7 +25,7 @@ int _mcoProcessApiGetRecord(struct MHD_Connection *connection, const char *req) 
     char **p1 = _fFsDirectoryList(dir_buffer, &p1l, 0);
     for (unsigned int p1i = 0; p1i < p1l; p1i++) {
         snprintf(tmp_buffer, 1024, "%s/%s", dir_buffer, p1[p1i]);
-        int res = _fFsExists(tmp_buffer, 0);
+        int res = _fFsExists(tmp_buffer, 0, 0);
         if (res == 1) {
             char *tmp = strdup(buffer);
             snprintf(buffer, 1024, "%s%s", tmp, p1[p1i]);
@@ -42,7 +42,7 @@ int _mcoProcessApiGetRecord(struct MHD_Connection *connection, const char *req) 
 
     strlcat(buffer, "]", 1024);
 
-    int ret = _mcoWebSendDataWithContentType(connection, buffer, strlen(buffer), "application/json", 1);
+    int ret = _mcaWebSendDataWithContentType(connection, buffer, strlen(buffer), "application/json", 1);
     free(dir_buffer);
     free(tmp_buffer);
     return ret;

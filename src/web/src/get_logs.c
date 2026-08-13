@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <string.h>
 
-int _mcoProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
+int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
     const char *sy = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "y");
     const char *sm = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "m");
     const char *sd = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "d");
@@ -33,25 +33,37 @@ int _mcoProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
 
         if (flisting) {
             cJSON *js = cJSON_CreateArray();
+            cJSON *js_address_lookup_table = cJSON_CreateArray();
+
+            char *idbuf = (char *)malloc(1024);
 
             int p1 = (npage - 1) * 100;
             int p2 = (npage) * 100;
             int i = 0;
             while (fgets(buffer, 1024, flisting) != NULL) {
+                size_t address = ftell(flisting) - strlen(buffer);    
+                
                 if (i > p2) {
                     break;
                 } else if (p1 <= i && i < p2) {
                     buffer[strlen(buffer) - 1] = 0;
                     cJSON_AddItemToArray(js, cJSON_CreateString(buffer));
+                
+                    snprintf(idbuf, 1024, "%d.%d.%d_%ld", ny, nm, nd, address);
+                    cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
                 }
                 i += 1;
             }
 
             fclose(flisting);
             free(buffer);
+            free(idbuf);
+
+            cJSON_AddItemToArray(js, js_address_lookup_table);
 
             char *json_output = cJSON_Print(js);
-            return _mcoWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
+            cJSON_Delete(js);
+            return _mcaWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
         } else {
             free(buffer);
         }

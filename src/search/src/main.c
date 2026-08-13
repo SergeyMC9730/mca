@@ -58,7 +58,7 @@ int main(int argc, char **argv) {
             for (unsigned int p3i = 0; p3i < p3l; p3i++) {
                 snprintf(buffer, 1024, "output/%s/%s/%s/actors/%s.bin", p1[p1i], p2[p2i], p3[p3i], user);
                 // printf("3: %s\n", buffer);
-                if (_fFsExists(buffer, 1)) {
+                if (_fFsExists(buffer, 1, 0)) {
                     if (search_mode == SearchSeen) {
                         printf("%s was seen on %s/%s/%s (d/m/yy)\n", user, p3[p3i], p2[p2i], p1[p1i]);
                     } else {

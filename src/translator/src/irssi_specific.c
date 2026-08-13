@@ -15,6 +15,7 @@ unsigned char _mcoIrssiIsLogEvent(const char *line) {
 
 char *_mcoIrssiGetLogDate(const char *event_line, char *date_buffer) {
     const char *date_start = NULL;
+    unsigned char day_changed = 0;
     
     if (strstr(event_line, " opened ")) {
         // --- Log opened Wed Jun 05 18:23:31 2013
@@ -22,22 +23,29 @@ char *_mcoIrssiGetLogDate(const char *event_line, char *date_buffer) {
         if (date_start) date_start += 8;
     } else if (strstr(event_line, "--- Day changed ")) {
         // --- Day changed Sun Jun 09 2013
+        day_changed = 1;
         date_start = event_line + 16;
     }
     
     if (!date_start) return 0;
-    
-    int copied = 0;
-    const char *ptr = date_start;
-    while (*ptr && copied < MCO_MAX_LINE_LENGTH - 1) {
-        date_buffer[copied++] = *ptr++;
-        if (copied > 20 && isdigit(date_buffer[copied-4]) && isdigit(date_buffer[copied-3]) && 
-            isdigit(date_buffer[copied-2]) && isdigit(date_buffer[copied-1])) {
-            break;
+
+    if (!day_changed) {
+        int copied = 0;
+        const char *ptr = date_start;
+        while (*ptr && copied < MCO_MAX_LINE_LENGTH - 1) {
+            date_buffer[copied++] = *ptr++;
+            if (copied > 20 && isdigit(date_buffer[copied-4]) && isdigit(date_buffer[copied-3]) && 
+                isdigit(date_buffer[copied-2]) && isdigit(date_buffer[copied-1])) {
+                break;
+            }
         }
+        date_buffer[copied + 9] = '\0';
+        return copied > 0 ? date_buffer : NULL;
+    } else {
+        memcpy(date_buffer, date_start, 10);
+        memcpy(date_buffer + 21, date_start + 12, 4);
+        return date_buffer;
     }
-    date_buffer[copied + 9] = '\0';
-    return copied > 0 ? date_buffer : NULL;
 }
 const char* _mcoIrssiGetIncompleteTimestamp(const char *line) {
     if (
@@ -47,7 +55,7 @@ const char* _mcoIrssiGetIncompleteTimestamp(const char *line) {
         isdigit(line[3])
         && isdigit(line[4])
     ) {
-        return line + 5;
+        return line + 6;
     }
     return NULL;
 }

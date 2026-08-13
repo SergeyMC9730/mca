@@ -26,10 +26,16 @@ unsigned int _fGetUtf8ByteOffsetWithLen(const char *utf_string, unsigned int cha
 
 unsigned char _fStringEndsWith(const char *str, const char *substr);
 unsigned char _fStringStartsWith(const char *str, const char *substr);
+unsigned char _fStringEquals(const char *str1, const char *str2);
 
 char *_fStringUrlToFile(const char *url, const char *prefix_path);
 
 void _fStringReplaceAscii(char *string, char find, char replace);
+
+char *_fStringConcatString(char **string_array, unsigned int index_offset, unsigned int total_indexes);
+
+void _fStringLowercase(char *str);
+void _fStringUppercase(char *str);
 
 #ifdef __cplusplus
 }

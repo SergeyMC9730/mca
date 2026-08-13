@@ -1,5 +1,5 @@
 
-//          Sergei Baigerov 2025.
+//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
@@ -10,20 +10,27 @@
 #include <fightable/string.h>
 #include <string.h>
 
-int _mcoWebSendDataWithContentType(struct MHD_Connection *connection, char *data, size_t data_size, const char *content_type, unsigned char data_allocated) {
+int _mcaWebSendDataWithContentType(struct MHD_Connection *connection, char *data, size_t data_size, const char *content_type, unsigned char data_allocated) {
     struct MHD_Response *response = MHD_create_response_from_buffer(data_size, data, (data_allocated) ? MHD_RESPMEM_MUST_FREE : MHD_RESPMEM_PERSISTENT);
+    if (!response) {
+        if (data_allocated) free(data);
+        return MHD_NO;
+    }
     MHD_add_response_header(response, MHD_HTTP_HEADER_CONTENT_TYPE, content_type);
     int ret = MHD_queue_response(connection, MHD_HTTP_OK, response);
     MHD_destroy_response(response);
     return ret;
 }
 
-int _mcoWebSendFile(struct MHD_Connection *connection, const char *path) {
+int _mcaWebSendFile(struct MHD_Connection *connection, const char *path) {
     FILE *fp = fopen(path, "rb");
 
     if (!fp) {
         static const char *error = "404 Not Found";
         struct MHD_Response *response = MHD_create_response_from_buffer(strlen(error), (void*)error, MHD_RESPMEM_PERSISTENT);
+        if (!response) {
+            return MHD_NO;
+        }
         int ret = MHD_queue_response(connection, MHD_HTTP_NOT_FOUND, response);
         MHD_destroy_response(response);
         return ret;
@@ -65,5 +72,5 @@ int _mcoWebSendFile(struct MHD_Connection *connection, const char *path) {
         buffer[file_size] = 0;
     }
 
-    return _mcoWebSendDataWithContentType(connection, buffer, file_size, content_type, 1);
+    return _mcaWebSendDataWithContentType(connection, buffer, file_size, content_type, 1);
 }

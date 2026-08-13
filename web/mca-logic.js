@@ -122,7 +122,7 @@ async function mcaFigureOutBanReason(username, messageDivArray = []) {
     console.log(reason_raw, reason_text);
     if (reason_text.includes("NOTBANNED")) {
         console.log(`${username} is not banned`)
-        mca_state.ban_reason_table[username] = `${mcaTrGet("mca.player.ban.resolving.fail")} ${username}`;
+        mca_state.ban_reason_table[username] = mcaTrGet("mca.player.ban.resolving.fail", username);
         messageDivArray.forEach(div => {
             div.title = mca_state.ban_reason_table[username]
         })
@@ -347,7 +347,7 @@ async function mcaOpenListing() {
         case 1: {
             const dateDiv = document.createElement("div");
             dateDiv.className = "mca_new_day_title";
-            dateDiv.textContent = `${mcaTrGet("mca.search.username")} (${mca_state.search_username})`;
+            dateDiv.textContent = mcaTrGet("mca.search.username", mca_state.search_username);
             dateSelectObj.appendChild(dateDiv);
             break;
         }

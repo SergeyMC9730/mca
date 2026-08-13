@@ -4,6 +4,8 @@
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
 
+import { sprintf } from "./mca-extra.js";
+
 let MCA_LANGUAGE = "en";
 const MCA_VALID_LANGS = ["en", "ru"]
 
@@ -13,8 +15,8 @@ const MCA_LOOKUP = {
         "ru": "ru-RU"
     },
     "mca.player.ban.resolving.fail": {
-        "en": "Not banned. Server have incomplete information about",
-        "ru": "Не забанен. Сервер владеет неполной информацией об"
+        "en": "Not banned. Server have incomplete information about $.",
+        "ru": "Не забанен. Сервер владеет неполной информацией об $."
     },
     "mca.player.ban.spoiler": {
         "en": "(Permanently banned)",
@@ -33,8 +35,8 @@ const MCA_LOOKUP = {
         "ru": "Поиск по дате..."
     },
     "mca.search.username": {
-        "en": "Searching by username...",
-        "ru": "Поиск по имени игрока..."
+        "en": "Searching by username... ($)",
+        "ru": "Поиск по имени игрока... ($)"
     },
     "mca.ui.month_lookup": {
         "en": {
@@ -80,8 +82,8 @@ export function mcaTrSelectLanguage(lang = "") {
     return true;
 }
 
-export function mcaTrGet(str = "") {
-    if (!mcaTrSelectLanguage(MCA_LANGUAGE)) return;
+export function mcaTrGet(str = "", ...args) {
+    if (!mcaTrSelectLanguage(MCA_LANGUAGE)) return str;
     if (
         !Object.keys(MCA_LOOKUP).includes(str)
         ||
@@ -89,5 +91,5 @@ export function mcaTrGet(str = "") {
     ) {
         return str;
     }
-    return MCA_LOOKUP[str][MCA_LANGUAGE];
+    return sprintf(MCA_LOOKUP[str][MCA_LANGUAGE], args);
 }

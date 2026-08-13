@@ -27,12 +27,15 @@ char **_fFsDirectoryList(const char *path, unsigned int *object_amount, unsigned
 unsigned char _fFsFileCopy(const char *path, const char *destination_path);
 
 // tries to access fs entry. possible return values:
-// 0 - failure (invalid arguments or nonexistent path)
-// 1 - path (file entry) exists and is_file is 1
-// 1 - path (directory entry) exists and is_file is 0
-// 2 - path exists (file entry) and is_file is 0
-// 2 - path exists (directory entry) and is_file is 1
-unsigned char _fFsExists(const char *path, unsigned char is_file);
+// 0 - failure (invalid arguments or nonexistent path) and insensitive is 0
+// 1 - path (file entry) exists and is_file is 1 and insensitive is 0
+// 1 - path (directory entry) exists and is_file is 0 and insensitive is 0
+// 2 - path exists (file entry) and is_file is 0 and insensitive is 0
+// 2 - path exists (directory entry) and is_file is 1 and insensitive is 0
+// -1 - path doesn't exist and insensitive is 1
+// -2 - failure (invalid arguments or nonexistent path) and insensitive is 1
+// >= 0 - path exists and is index number for _fFsDirectoryList
+int _fFsExists(const char *path, unsigned char is_file, unsigned char insensitive);
 
 // read file in binary mode (rb)
 char *_fFsFileRead(const char *path);

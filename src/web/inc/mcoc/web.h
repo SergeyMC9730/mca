@@ -9,19 +9,46 @@
 #include <microhttpd.h>
 #include <stdint.h>
 
-int _mcoWebSendDataWithContentType(struct MHD_Connection *connection, char *data, size_t data_size, const char *content_type, unsigned char data_allocated);
-int _mcoWebSendFile(struct MHD_Connection *connection, const char *path);
+#define MCA_WEB_VERSION "1.1.0"
+#define MCA_WEB_VERSION_ID 0x010100
 
-int _mcoProcessApiGetLogs(struct MHD_Connection *connection, const char *req);
-int _mcoProcessApiGetRecord(struct MHD_Connection *connection, const char *req);
-int _mcoProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req);
+typedef struct cJSON cJSON;
 
-int _mcoProcessApiReq(struct MHD_Connection *connection, const char *req);
+struct mca_post_context {
+    int con_type;
+    char *str;
+    struct MHD_PostProcessor *postprocessor;
+    cJSON *req_body;
+};
 
-enum MHD_Result _mcoMhdAnswer(void *cls, struct MHD_Connection *connection,
+enum mca_sort_alg {
+    OldestToNewest = 0,
+    NewestToOldest = 1
+};
+
+int _mcaWebSendDataWithContentType(struct MHD_Connection *connection, char *data, size_t data_size, const char *content_type, unsigned char data_allocated);
+int _mcaWebSendFile(struct MHD_Connection *connection, const char *path);
+
+int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetWebInfo(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiRenderChat(struct MHD_Connection *connection, const char *req);
+
+int _mcaProcessApiReq(struct MHD_Connection *connection, const char *req, const char *method);
+
+enum MHD_Result _mcaMhdAnswer(void *cls, struct MHD_Connection *connection,
                             const char *url,
                             const char *method, const char *version,
                             const char *upload_data,
                             size_t *upload_data_size, void **req_cls);
+
+enum MHD_Result _mcaIteratePost(void *coninfo_cls, enum MHD_ValueKind kind, const char *key,
+                                const char *filename, const char *content_type,
+                                const char *transfer_encoding, const char *data, uint64_t off,
+                                size_t size);
+
+void _mcaRequestCompleted(void *cls, struct MHD_Connection *connection,
+                        void **req_cls, enum MHD_RequestTerminationCode toe);
 
 int main();

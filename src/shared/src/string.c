@@ -8,6 +8,7 @@
 #include <string.h>
 #include <rsb/rsb_array_char.h>
 #include <stdio.h>
+#include <ctype.h>
 
 rsb_array__pchar *_fSplitString(const char *string, const char delimiter) {
     rsb_array__pchar *array = RSBCreateArray_pchar();
@@ -194,5 +195,45 @@ void _fStringReplaceAscii(char *string, char find, char replace) {
         if (string[i] == find) {
             string[i] = replace;
         }
+    }
+}
+
+char *_fStringConcatString(char **string_array, unsigned int index_offset, unsigned int total_indexes) {
+    if (!string_array || !total_indexes) return NULL;
+
+    size_t total_length = 0;
+    for (int i = index_offset; i < total_indexes; i++) {
+        total_length += strlen(string_array[i]) + 1;
+    }
+
+    char *full_string = malloc(total_length);
+    memset(full_string, 0, total_length);
+
+    for (int i = index_offset; i < total_indexes; i++) {
+        strcat(full_string, string_array[i]);
+        if (i != total_indexes - 1) {
+            strcat(full_string, " ");
+        }
+    }
+
+    return full_string;
+}
+
+unsigned char _fStringEquals(const char *str1, const char *str2) {
+    return !strcmp(str1, str2);
+}
+
+void _fStringLowercase(char *str) {
+    if (!str) return;
+
+    for (int i = 0; str[i] != 0; i++) {
+        str[i] = (char)tolower((unsigned char)str[i]);
+    }
+}
+void _fStringUppercase(char *str) {
+    if (!str) return;
+
+    for (int i = 0; str[i] != '\0'; i++) {
+        str[i] = (char)toupper((unsigned char)str[i]);
     }
 }
