@@ -50,6 +50,8 @@ if(UNIX)
         src/translator/src/timestamp.c
         src/translator/src/irssi_specific.c
         src/translator/src/period_gen.c
+        src/translator/src/znc_specific.c
+        src/translator/src/znc-b_specific.c
     )
     add_compile_definitions(TARGET_UNIX)
     target_include_directories(mca-translator PRIVATE

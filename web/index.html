@@ -1,6 +1,6 @@
 
 <!--
-          Sergei Baigerov 2025.
+          Sergei Baigerov 2026.
  Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE.txt or copy at
           https://www.boost.org/LICENSE_1_0.txt)
@@ -8,6 +8,13 @@
 
 <!DOCTYPE html>
 <meta charset="UTF-8">
+<head>
+    <title>MinecraftOnline Chat Archive</title>
+    <meta name="title" content="MinecraftOnline Chat Archive">
+    <meta name="description" content="Browse through the in-game chatlogs of MCO!">
+    <meta name="keywords" content="mco, minecraftonline, chat, archive, chatlogs, chatlog, irc">
+    <meta name="author" content="dogotrigger">
+</head>
 <html>
     <link rel="stylesheet" href="mca-ui.css">
     <body>
@@ -15,7 +22,7 @@
             <h1>MinecraftOnline Chat Archive</h1>
             <div class="mca_disclaimer">Unoffical project; nor MinecraftOnline or MinecraftOnline Chat Archive are affiliated with Mojang AB</div>
             <div class="mca_disclaimer">MCA's creator: @dogotrigger. Contact this player in Telegram/Discord/Twitter for more info</div>
-            <div class="mca_disclaimer" id="mca_disclaimer">MCA version: v1.0.0 | Licensed under BSL 1.0. <a href="https://github.com/SergeyMC9730/mca">See source code</a></div>
+            <div class="mca_disclaimer"><div id="mca_version" style="display: inline-block"></div> Licensed under BSL 1.0. <a href="https://github.com/SergeyMC9730/mca">See source code</a></div>
             <hr>
             <div class="content" id="content">
                 <b class="mca_title">Welcome to the MCA!</b>
@@ -64,7 +71,7 @@
                 <div id="date_selector_placeholder" class="date_selector_placeholder">
                     <i>loading... please, wait...</i>
                 </div>
-                <table class="mca_multiple_dates_container">
+                <table class="mca_multiple_dates_container mca_top_container">
                     <thead>
                         <tr>
                             <th scope="col">
@@ -79,7 +86,9 @@
                                         <div class="csmall">Day</div>
                                 </div>
                                 <br>
-                                <button onclick="mcaSearchByDate()">Search</button>
+                                <div style="transform: scale(1.125);">
+                                    <button onclick="mcaSearchByDate()">Search</button>
+                                </div>
                             </th>
                             <th scope="col">
                                 <div class="mca_vertical_line"></div>
@@ -94,17 +103,38 @@
                                     </div>
                                     <div style="display: none;">
                                         <input type="checkbox" id="nick-case-ins" checked/>
-                                        <label class="csmall">Case-insensentive</label>
+                                        <label class="csmall">Case-sensentive</label>
+                                    </div>
+                                    <div>
+                                        <br>
+                                        <label class="csmall">Sort by:</label>
+                                        <select name="mca_search_sorter" id="mca_search_sorter">
+                                            <option value="oldest">oldest -> newest</option>
+                                            <option value="newest">newest -> oldest</option>
+                                            <option value="newest-rev">last day -> previous day</option>
+                                        </select>
                                     </div>
                                     <br>
                                     <button onclick="mcaSearchByUsername()">Search</button>
                                 </div>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_vertical_line"></div>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_logo_small">Actions</div>
+                                <br>
+                                <div style="transform: scale(1.125);">
+                                    <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Show Selected Only</button>
+                                </div>
+                                <div class="mca_error_desc" id="mca-screenshot-label">You need to select messages first.</div>
                             </th>
                         </tr>
                     </thead>
                 </table>
                 <hr>
                 <div id="messages"></div>
+                <button class="mca_big_button" onclick="mcaNextPage()">Get Next Messages</button>
             </div>
         </div>
     </body>

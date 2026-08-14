@@ -1,3 +1,11 @@
+
+//          Sergei Baigerov 2025.
+// Distributed under the Boost Software License, Version 1.0.
+//    (See accompanying file LICENSE.txt or copy at
+//          https://www.boost.org/LICENSE_1_0.txt)
+
+"use strict";
+
 export function sprintf(format = "", ...args) {
     if (args.length == 0) return format;
 
@@ -17,4 +25,11 @@ export function sprintf(format = "", ...args) {
     });
     
     return new_str;
+}
+
+export function mcaIsMobile() {
+    const userAgent = navigator.userAgent || navigator.vendor || window.opera;
+    const mobileRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
+
+    return mobileRegex.test(userAgent);
 }

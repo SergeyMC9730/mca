@@ -1,10 +1,18 @@
 
 /**
-          Sergei Baigerov 2025.
+          Sergei Baigerov 2026.
  Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE.txt or copy at
           https://www.boost.org/LICENSE_1_0.txt)
 */
+
+:root {
+    --cell2-col: #00000010;
+    --cell3-col: #ffffffff;
+}
+body {
+    padding-bottom: 50px;
+}
 
 .mca_page {
     max-width: 1000px;
@@ -17,6 +25,14 @@ h1 {
     font-style: oblique;
     font-size: 45px;
     padding: 2px;
+    font-family: Arial, sans-serif;
+}
+h3 {
+    text-align: center;
+    background: linear-gradient(0.25turn, #9a9a9a00, #9a9a9aff);
+    font-style: oblique;
+    font-size: 20px;
+    padding: 1px;
     font-family: Arial, sans-serif;
 }
 .content {
@@ -65,12 +81,43 @@ h1 {
     gap: 10px;
     padding-bottom: 10px;
 }
+.mca_message_mobile_a {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    padding-bottom: 17.5px;
+    padding-top: 17.5px;
+}
+.mca_message_mobile_b {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    padding-bottom: 17.5px;
+    padding-top: 17.5px;
+    background-color: var(--cell2-col);
+}
 .mca_message_banned {
     display: flex;
     flex-direction: row;
     gap: 10px;
     padding-bottom: 10px;
     background-color: #ff00002f;
+}
+.mca_message_banned_mobile_a {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    padding-bottom: 17.5px;
+    padding-top: 17.5px;
+    background-color: #ff00002f;
+}
+.mca_message_banned_mobile_b {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    padding-bottom: 17.5px;
+    padding-top: 17.5px;
+    background-color: #ff00003f;
 }
 .mca_message_author::before {
     content: "<";
@@ -173,10 +220,23 @@ h1 {
     color: orange;
     text-shadow: 2px 2px 2px #0000004f;
 }
+.mca_top_container {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background-color: var(--cell3-col);
+    width: 100%
+}
 .mca_multiple_dates_container {
     margin: 0 auto;
     border-collapse: separate;
     border-spacing: 15px;
+}
+.mca_multiple_dates_container th {
+    background-color: #ffffff;
+}
+.dark_mode .mca_multiple_dates_container th {
+    background-color: #000000;
 }
 .mca_vertical_line {
     border-left: 2px solid black;
@@ -189,4 +249,25 @@ h1 {
 }
 .mca_right_side {
     float: right;
+}
+.mca_big_button {
+    width: 90px;
+    height: 40px;
+    display: block;
+    margin: 10px auto 0px auto;
+}
+.mca_error_desc {
+    font-style: normal;
+    font-size: 10px;
+    font-family: Arial, sans-serif;
+}
+.mca_logo_small {
+    text-align: center;
+    background: linear-gradient(0.25turn, #9a9a9a00, #9a9a9aff);
+    font-style: oblique;
+    font-size: 20px;
+    font-family: Arial, sans-serif;
+}
+.mca_hidden {
+  display: none;
 }

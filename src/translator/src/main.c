@@ -89,12 +89,12 @@ void _mcoRemovePlayerFromBannedList(rsb_array__pchar *banned, const char *userna
 
 char *__current_dest = "output";
 
-int process_logfile(const char *path, const char *provider, int timezone_offset, struct mca_period *periods, size_t periods_sz) {
+int process_logfile(const char *path, const char *provider, int timezone_offset, struct mca_period *periods, size_t periods_sz, unsigned char dst) {
     unsigned char usp = periods && periods_sz != 0;
     
     FILE *fp = fopen(path, "r");
     if (fp == NULL) {
-        printf("cannot open \"%s\"\n", path);
+        printf("%s: cannot open \"%s\"\n", path, path);
         return 1;
     }
 
@@ -103,17 +103,22 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
         archiver = ARCHIVER_WEECHAT;
     } else if (strcmp(provider, "irssi") == 0) {
         archiver = ARCHIVER_IRSSI;
+    } else if (strcmp(provider, "znc") == 0) {
+        archiver = ARCHIVER_ZNC;
+    } else if (strcmp(provider, "znc-b") == 0) {
+        archiver = ARCHIVER_ZNC_B;
     } else {
-        printf("unknown archiver. available variants: weechat;irssi\n");
+        printf("%s: unknown archiver. available variants: weechat; irssi; znc; znc-b\n", path);
         fclose(fp);
         return 1;
     }
 
-    printf("archiver type: %d\n",archiver);
+    printf("%s: archiver type: %d\n", path, archiver);
 
     char *buffer = (char *)malloc(MCO_MAX_LINE_LENGTH);
     char *buffer2 = (char *)malloc(MCO_MAX_LINE_LENGTH);
     struct mco_chatlog_entry *entry = (struct mco_chatlog_entry *)malloc(sizeof(struct mco_chatlog_entry));
+    entry->enable_dst = dst;
 
     memset(buffer, 0, MCO_MAX_LINE_LENGTH);
     memset(buffer2, 0, MCO_MAX_LINE_LENGTH);
@@ -168,7 +173,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
 
         if (time_info != NULL) {
             if (curday.tm_mday != time_info->tm_mday) {
-                printf("statistics for %d/%d/%d (d/m/y): %d messages (usp=%d)\n", curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages, (int)usp);
+                printf("%s: statistics for %d/%d/%d (d/m/y): %d messages (usp=%d; dst=%d)\n", path, curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages, (int)usp, (int)dst);
 
                 snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
@@ -197,19 +202,40 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
                     fclose(cur_chatlog);
                 }
                 // printf("- 4\n");
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actor_registry.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                FILE *prdata = fopen(buffer2, "wb");
+                char *prdata_buf1 = (char*)malloc(128);
                 for (int i = 0; i < cur_player_entries->len; i++) {
                     struct mco_player_entry *e = cur_player_entries->objects + i;
-                    // printf("closing entry for %s\n", e->username);
-                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actors/%s.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday, e->username);
-                    FILE *pdata = fopen(buffer2, "wb");
-                    for (int j = 0; j < e->references->len; j++) {
+                    _fStringLowercase(e->username);
+                    memset(prdata_buf1, 0, 128);
+                    strncpy(prdata_buf1, e->username, 127);
+                    fwrite(prdata_buf1, 128, 1, prdata);
+                    fwrite(&e->references->len, sizeof(e->references->len), 1, prdata);
+                    
+                    for (unsigned int j = 0; j < e->references->len; j++) {
                         struct mco_text_pointer file_ptr = e->references->objects[j];
-                        fwrite(&file_ptr, sizeof(file_ptr), 1, pdata);
+                        fwrite(&file_ptr, sizeof(file_ptr), 1, prdata);
                     }
-                    fclose(pdata);
                     free(e->username);
                     RSBDestroy_long(e->references);
                 }
+                fclose(prdata);
+                free(prdata_buf1);
+                // for (int i = 0; i < cur_player_entries->len; i++) {
+                //     struct mco_player_entry *e = cur_player_entries->objects + i;
+                    
+                //     // printf("closing entry for %s\n", e->username);
+                //     snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actors/%s.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday, e->username);
+                //     FILE *pdata = fopen(buffer2, "wb");
+                //     for (int j = 0; j < e->references->len; j++) {
+                //         struct mco_text_pointer file_ptr = e->references->objects[j];
+                //         fwrite(&file_ptr, sizeof(file_ptr), 1, pdata);
+                //     }
+                //     fclose(pdata);
+                //     free(e->username);
+                //     RSBDestroy_long(e->references);
+                // }
                 // printf("- 5\n");
                 RSBClearplayer_entry(cur_player_entries);
 
@@ -258,7 +284,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
                             // printf("banning %s\n", entry->sender);
                         } else if (_fStringStartsWith(entry->content, "has been unbanned")) {
                             _mcoRemovePlayerFromBannedList(cur_banned_players, entry->sender);
-                            printf("unbanning %s\n", entry->sender);
+                            printf("%s: unbanning %s\n", path, entry->sender);
                             _mcoAddPlayerToBannedList(cur_unbanned_players, entry->sender);
                         }   
 
@@ -283,7 +309,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
     snprintf(database_path, 1024, "%s/database.json", __current_dest);
 
     if (_fFsExists(database_path, 1, 0)) {
-        printf("preexisting database.json is available. merging data\n");
+        printf("%s: preexisting database.json is available. merging data\n", path);
         char *old_data_raw = _fFsFileRead(database_path);
         cJSON *old_data = cJSON_Parse(old_data_raw);
 
@@ -314,14 +340,17 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
         _fCleanupSplittedString(cur_banned_players);
         _fCleanupSplittedString(cur_unbanned_players);
         free(database_path);
+        fclose(fp);
         return 0;
     }
+
+    printf("%s: creating %s\n", path, database_path);
 
     cJSON *global_object = cJSON_CreateObject();
     cJSON *blist = cJSON_CreateStringArray((const char *const *)cur_banned_players->objects, cur_banned_players->len);
     cJSON_AddItemReferenceToObject(global_object, "banned_players", blist);
 
-    fp = fopen("output/database.json", "w");
+    fp = fopen(database_path, "w");
     char *meta = cJSON_Print(global_object);
     fputs(meta, fp);
     cJSON_free(meta);
@@ -330,6 +359,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
     _fCleanupSplittedString(cur_banned_players);
     _fCleanupSplittedString(cur_unbanned_players);
     free(database_path);
+    fclose(fp);
 
     printf("%s: %d messages were skipped\n", path, messages_skipped);
 
@@ -405,11 +435,13 @@ int process_logmap(const char *path) {
         struct mca_period *periods = NULL;
         size_t periods_sz = 0;
         int timezone = 0;
+        unsigned char use_dst = 0;
 
         cJSON *file_obj = cJSON_GetObjectItem(mapping_el, "file");
         cJSON *format_obj = cJSON_GetObjectItem(mapping_el, "format");
         cJSON *periods_obj = cJSON_GetObjectItem(mapping_el, "periods");
         cJSON *timezone_obj = cJSON_GetObjectItem(mapping_el, "timezone");
+        cJSON *dst_obj = cJSON_GetObjectItem(mapping_el, "dst");
 
         if (!file_obj) {
             printf("log map: not found: root.mapping[%ld].file\n", i);
@@ -481,15 +513,27 @@ int process_logmap(const char *path) {
             timezone = (int)cJSON_GetNumberValue(timezone_obj);
         }
 
-        printf("log map: root.mapping[%ld]: %s %s %d\n", i, file, format, timezone);
+        if (dst_obj) {
+            if (!cJSON_IsBool(dst_obj)) {
+                printf("log map: invalid format. root.mapping[%ld].dst should be a boolean\n", i);
+                cJSON_Delete(map);
+                if (periods) free(periods);
+                return 1;
+            }
+
+            use_dst = (unsigned char)cJSON_IsTrue(dst_obj);
+        }
+
+        printf("log map: root.mapping[%ld]: %s %s %d %d\n", i, file, format, timezone, (int)use_dst);
         
         __current_dest = (destination) ? destination : "output";
-        if (process_logfile(file, format, timezone, periods, periods_sz) == 1) {
+        if (process_logfile(file, format, timezone, periods, periods_sz, use_dst) == 1) {
             printf("log map: root.mapping[%ld]: failed\n", i);
             cJSON_Delete(map);
             if (periods) free(periods);
             return 1;
         }
+        if (periods) free(periods);
 
         i++;
     }
@@ -522,5 +566,5 @@ int main(int argc, char **argv) {
         printf("timezone: GMT%c%d\n", p, timezone_offset);
     }
 
-    return process_logfile(argv[1], argv[2], timezone_offset, NULL, 0);
+    return process_logfile(argv[1], argv[2], timezone_offset, NULL, 0, 0);
 }

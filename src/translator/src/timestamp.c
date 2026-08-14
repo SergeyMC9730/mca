@@ -22,6 +22,7 @@ time_t _mcoUnixFromIrcTimestamp(const char *datetime, int utc_offset, enum mco_a
             tm.tm_hour = _mcoAtoi(datetime + 11, 2);
             tm.tm_min = _mcoAtoi(datetime + 14, 2);
             tm.tm_sec = _mcoAtoi(datetime + 17, 2);
+            tm.tm_isdst = 0;
 
             return timegm(&tm) - (utc_offset * 60 * 60);
         }
@@ -31,8 +32,31 @@ time_t _mcoUnixFromIrcTimestamp(const char *datetime, int utc_offset, enum mco_a
             if (strptime(datetime, "%a %b %d %H:%M:%S %Y", &tm) == NULL) {
                 return -1;  // Parsing failed
             }
+            tm.tm_isdst = 0;
+
+            return timegm(&tm) - (utc_offset * 60 * 60);
+        }
+        case ARCHIVER_ZNC: {
+            struct tm tm = {0};
+
+            if (strptime(datetime, "%Y-%m-%d %H:%M:%S", &tm) == NULL) {
+                return -1;
+            }
+            tm.tm_isdst = 0;
+
+            return timegm(&tm) - (utc_offset * 60 * 60);
+        }
+        case ARCHIVER_ZNC_B: {
+            struct tm tm = {0};
+
+            if (strptime(datetime, "%d %b %Y %H:%M:%S", &tm) == NULL) {
+                return -1;
+            }
+            tm.tm_isdst = 0;
 
             return timegm(&tm) - (utc_offset * 60 * 60);
         }
     }
+
+    return -1;
 }

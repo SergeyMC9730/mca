@@ -37,3 +37,16 @@ const char *_mcoFilterChatlogEntry(const char *in_line, enum mco_archiver_type a
     if (ptr[0]) return ptr;
     return NULL;
 }
+
+const char *_mcoAlignUsername(const char *username) {
+    if (!username) return NULL;
+
+    unsigned int offset = 0;
+    for (
+        unsigned int i = 0;
+        i < strlen(username) && 
+            (username[i] == '*' || username[i] == ' ' || username[i] == '<');
+        i++
+    ) offset = i + 1;
+    return username + offset;
+}

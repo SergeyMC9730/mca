@@ -1,5 +1,5 @@
 
-//          Sergei Baigerov 2025.
+//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
@@ -9,8 +9,8 @@
 #include <microhttpd.h>
 #include <stdint.h>
 
-#define MCA_WEB_VERSION "1.1.0"
-#define MCA_WEB_VERSION_ID 0x010100
+#define MCA_WEB_VERSION "1.2.0"
+#define MCA_WEB_VERSION_ID 0x010200
 
 typedef struct cJSON cJSON;
 
@@ -21,9 +21,17 @@ struct mca_post_context {
     cJSON *req_body;
 };
 
+#pragma pack(push, 1)
+struct mco_text_pointer {
+    unsigned long ptr;
+    size_t sz;
+};
+#pragma pack(pop)
+
 enum mca_sort_alg {
     OldestToNewest = 0,
-    NewestToOldest = 1
+    NewestToOldest = 1,
+    LastDayToPrev = 2
 };
 
 int _mcaWebSendDataWithContentType(struct MHD_Connection *connection, char *data, size_t data_size, const char *content_type, unsigned char data_allocated);

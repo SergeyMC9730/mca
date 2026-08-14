@@ -27,12 +27,14 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
     if (npage <= 0) npage = 1;
 
     char *user_copy = strdup(sname);
+    _fStringLowercase(user_copy);
     if (!user_copy) {
         return MHD_NO;
     }
 
     int nsort = atoi(salg);
     enum mca_sort_alg sort_fn = OldestToNewest;
+    enum mca_sort_alg sort_fn2 = OldestToNewest;
     switch (nsort) {
         case 0: {
             sort_fn = OldestToNewest;
@@ -40,10 +42,16 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
         }
         case 1: {
             sort_fn = NewestToOldest;
+            sort_fn2 = NewestToOldest;
+            break;
+        }
+        case 2: {
+            sort_fn = LastDayToPrev;
+            sort_fn2 = NewestToOldest;
             break;
         }
         default: {
-            nsort = 1;
+            nsort = 0;
             break;
         }
     }
@@ -83,96 +91,111 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
     unsigned int p1l = 0;
     char **p1 = _fFsDirectoryList("output", &p1l, 0);
     for (unsigned int p1i = 0; p1i < p1l; p1i++) {
+        char *V_YEAR = (sort_fn2 == NewestToOldest) ? p1[p1l - p1i - 1] : p1[p1i];
         // MONTHS
         unsigned int p2l = 0;
-        snprintf(buffer, 1024, "output/%s", p1[p1i]);
+        snprintf(buffer, 1024, "output/%s", V_YEAR);
         char **p2 = _fFsDirectoryList(buffer, &p2l, 0);
         for (unsigned int p2i = 0; p2i < p2l; p2i++) {
+            char *V_MONTH = (sort_fn2 == NewestToOldest) ? p2[p2l - p2i - 1] : p2[p2i];
             // DAYS
             unsigned int p3l = 0;
-            snprintf(buffer, 1024, "output/%s/%s", p1[p1i], p2[p2i]);
+            snprintf(buffer, 1024, "output/%s/%s", V_YEAR, V_MONTH);
             char **p3 = _fFsDirectoryList(buffer, &p3l, 0);
             for (unsigned int p3i = 0; p3i < p3l; p3i++) {
-                snprintf(buffer, 1024, "output/%s/%s/%s/actors/%s.bin", p1[p1i], p2[p2i], p3[p3i], user);
-                int fid = _fFsExists(buffer, 1, 1);
-                if (fid >= 0) {
-                    snprintf(buffer, 1024, "output/%s/%s/%s/actors/", p1[p1i], p2[p2i], p3[p3i]);
-                    unsigned int dir_n = 0;
-                    char **dir_listing = _fFsDirectoryList(buffer, &dir_n, 1);
-
-                    if (dir_n <= fid) {
-                        if (dir_n != 0) {
-                            for (unsigned int i = 0; i < dir_n; i++) {
-                                free(dir_listing[i]);
-                            }
-                            free(dir_listing);
-                        }
-                        continue;
-                    }
-
-                    // strcpy(buffer, dir_listing[fid]);
-                    snprintf(buffer, 1024, "%s", dir_listing[fid]);
-                    printf("want to usedi %s (%d %d)\n", buffer, fid, dir_n);
-
-                    for (unsigned int i = 0; i < dir_n; i++) {
-                        free(dir_listing[i]);
-                    }
-                    free(dir_listing);
-
-                    FILE *file_user_object = fopen(buffer, "rb");
-                    if (!file_user_object) continue;
-
-                    snprintf(buffer, 1024, "output/%s/%s/%s/listing.txt", p1[p1i], p2[p2i], p3[p3i]);
-                    FILE *file_listing = fopen(buffer, "rb");
-                    if (!file_listing) {
-                        fclose(file_user_object);
-                        continue;
-                    }
-
-                    long fptr = 0;
-                    int fptr_sz = 0;
-
-                    while (fread(&fptr, sizeof(fptr), 1, file_user_object) == 1 &&
-                           fread(&fptr_sz, sizeof(fptr_sz), 1, file_user_object) == 1) {
-                        if (fptr_sz <= 0 || fptr_sz >= 1024) {
-                            continue;
-                        }
-
-                        fseek(file_listing, fptr, SEEK_SET);
-                        size_t bytes_read = fread(search_buffer, 1, fptr_sz, file_listing);
-                        if (bytes_read != (size_t)fptr_sz) {
-                            break;
-                        }
-                        search_buffer[fptr_sz] = '\0';
-
-                        size_t len = strlen(search_buffer);
-                        if (len > 0 && search_buffer[len-1] == '\n') {
-                            search_buffer[len-1] = '\0';
-                        }
-
-                        size_t address = fptr;
-
-                        if (ri > rp2) {
-                            break;
-                        } else if (rp1 <= ri && ri < rp2) {
-                            cJSON_AddItemToArray(js, cJSON_CreateString(search_buffer));
-                            snprintf(idbuf, 1024, "%s.%s.%s_%ld", p1[p1i], p2[p2i], p3[p3i], address);
-                            cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
-                        }
-
-                        ri++;
-                    }
-
-                    fclose(file_listing);
-                    fclose(file_user_object);
+                char *V_DAY = (sort_fn2 == NewestToOldest) ? p3[p3l - p3i - 1] : p3[p3i];
+                snprintf(buffer, 1024, "output/%s/%s/%s/actor_registry.bin", V_YEAR, V_MONTH, V_DAY);
+                FILE *ar_fp = fopen(buffer, "rb");
+                if (ar_fp == NULL) {
+                    printf("WARNING: could not find %s\n", buffer);
+                    free(V_DAY);
+                    continue;
                 }
-                free(p3[p3i]);
+                // printf("%s\n", buffer);
+                char *ar_username = (char *)malloc(128);
+                unsigned char ar_close_reason = 0;
+                while (1) {
+                    if (fread(ar_username, 128, 1, ar_fp) != 1) {
+                        // printf("1\n");
+                        break;
+                    }
+                    // fseek(ar_fp, 128, SEEK_CUR);
+                    unsigned int ar_messages_sent = 0;
+                    if (fread(&ar_messages_sent, sizeof(unsigned int), 1, ar_fp) != 1) {
+                        // printf("2\n");
+                        break;
+                    }
+                    // printf("%s %s ==? %s ; %d\n", buffer, ar_username, user, ar_messages_sent);
+                    if (strcmp(ar_username, user) == 0) {
+                        snprintf(buffer, 1024, "output/%s/%s/%s/listing.txt", V_YEAR, V_MONTH, V_DAY);
+                        FILE *file_listing = fopen(buffer, "rb");
+                        if (!file_listing) {
+                            fclose(ar_fp);
+                            ar_fp = NULL;
+                            ar_close_reason = 1;
+                            break;
+                        }
+
+                        struct mco_text_pointer ar_pointer = {};
+
+                        long last_pos = ftell(ar_fp);
+
+                        for (unsigned int ar_i = 0; ar_i < ar_messages_sent; ar_i++) {
+                            if (sort_fn == NewestToOldest) {
+                                fseek(ar_fp, 
+                                    last_pos + ar_messages_sent * sizeof(struct mco_text_pointer)
+                                    -
+                                    (ar_i + 1) * sizeof(struct mco_text_pointer), 
+                                    SEEK_SET
+                                );
+                            }
+                            
+                            fread(&ar_pointer, sizeof(ar_pointer), 1, ar_fp);
+                            fseek(file_listing, ar_pointer.ptr, SEEK_SET);
+                            size_t bytes_read = fread(search_buffer, 1, ar_pointer.sz, file_listing);
+                            if (bytes_read != ar_pointer.sz) {
+                                break;
+                            }
+                            search_buffer[ar_pointer.sz] = '\0';
+
+                            size_t len = strlen(search_buffer);
+                            if (len > 0 && search_buffer[len-1] == '\n') {
+                                search_buffer[len-1] = '\0';
+                            }
+
+                            size_t address = ar_pointer.ptr;
+
+                            if (ri > rp2) {
+                                break;
+                            } else if (rp1 <= ri && ri < rp2) {
+                                cJSON_AddItemToArray(js, cJSON_CreateString(search_buffer));
+                                snprintf(idbuf, 1024, "%s.%s.%s_%ld", V_YEAR, V_MONTH, V_YEAR, address);
+                                cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
+                            }
+
+                            ri++;
+                        }
+
+                        fclose(file_listing);
+                        break;
+                    } else {
+                        fseek(ar_fp, ar_messages_sent * sizeof(struct mco_text_pointer), SEEK_CUR);
+                    }
+                }
+                if (ar_fp) {
+                    fclose(ar_fp);
+                }
+                if (ar_username) {
+                    free(ar_username);
+                }
+
+                free(V_DAY);
             }
             free(p3);
-            free(p2[p2i]);
+            free(V_MONTH);
         }
         free(p2);
-        free(p1[p1i]);
+        free(V_YEAR);
     }
     free(p1);
 

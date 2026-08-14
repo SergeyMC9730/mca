@@ -1,6 +1,6 @@
 
 <!--
-          Sergei Baigerov 2025.
+          Sergei Baigerov 2026.
  Distributed under the Boost Software License, Version 1.0.
     (See accompanying file LICENSE.txt or copy at
           https://www.boost.org/LICENSE_1_0.txt)
@@ -8,6 +8,13 @@
 
 <!DOCTYPE html>
 <meta charset="UTF-8">
+<head>
+    <title>Архив чата MinecraftOnline (MCA)</title>
+    <meta name="title" content="Архив чата MinecraftOnline (MCA)">
+    <meta name="description" content="Просмотр внутриигрового чата сервера MinecraftOnline">
+    <meta name="keywords" content="mco, minecraftonline, chat, archive, chatlogs, chatlog, irc">
+    <meta name="author" content="dogotrigger">
+</head>
 <html>
     <link rel="stylesheet" href="mca-ui.css">
     <body>
@@ -15,7 +22,7 @@
             <h1>Архив чата MinecraftOnline (MCA)</h1>
             <div class="mca_disclaimer">Неофициальный проект. Ни MinecraftOnline, ни MinecraftOnline Chat Archive не связаны с компанией Mojang AB</div>
             <div class="mca_disclaimer">Создатель MCA: @dogotrigger. За вопросами и подробностями обращайтесь в Телеграм/Дискорд/Твиттер</div>
-            <div class="mca_disclaimer">Версия MCA: v1.0.0 | <a href="https://github.com/SergeyMC9730/mca">Исходный код открыт под лицензией BSL 1.0</a></div>
+            <div class="mca_disclaimer"><div id="mca_version" style="display: inline-block"></div> <a href="https://github.com/SergeyMC9730/mca">Исходный код открыт под лицензией BSL 1.0</a></div>
             <hr>
             <div class="content" id="content">
                 <b class="mca_title">Добро пожаловать в АЧM!</b>
@@ -64,7 +71,7 @@
                 <div id="date_selector_placeholder" class="date_selector_placeholder">
                     <i>загрузка... пожалуйста, подождите...</i>
                 </div>
-                <table class="mca_multiple_dates_container">
+                <table class="mca_multiple_dates_container mca_top_container">
                     <thead>
                         <tr>
                             <th scope="col">
@@ -79,7 +86,9 @@
                                         <div class="csmall">День</div>
                                 </div>
                                 <br>
-                                <button onclick="mcaSearchByDate()">Поиск</button>
+                                <div style="transform: scale(1.125);">
+                                    <button onclick="mcaSearchByDate()">Поиск</button>
+                                </div>
                             </th>
                             <th scope="col">
                                 <div class="mca_vertical_line"></div>
@@ -88,15 +97,36 @@
                                 <div style="transform: scale(1.125);">
                                     <div class="csmall">Никнейм:</div>
                                     <input id="mca_username_input">
+                                    <div>
+                                        <br>
+                                        <label class="csmall">Сортировка от:</label>
+                                        <select name="mca_search_sorter" id="mca_search_sorter">
+                                            <option value="oldest">самых старых к новым</option>
+                                            <option value="newest">новых к самым старым</option>
+                                            <option value="newest-rev">последних дней к предыдущим</option>
+                                        </select>
+                                    </div>
                                     <br>
                                     <button onclick="mcaSearchByUsername()">Поиск</button>
                                 </div>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_vertical_line"></div>
+                            </th>
+                            <th scope="col">
+                                <div class="mca_logo_small">Действия</div>
+                                <br>
+                                <div style="transform: scale(1.125);">
+                                    <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Показать только выбранное</button>
+                                </div>
+                                <div class="mca_error_desc" id="mca-screenshot-label">Для отфильтрации лишнего выберите нужные сообщения.</div>
                             </th>
                         </tr>
                     </thead>
                 </table>
                 <hr>
                 <div id="messages"></div>
+                <button class="mca_big_button" onclick="mcaNextPage()">Следующая страница</button>
             </div>
         </div>
     </body>
