@@ -11,124 +11,171 @@
 <head>
     <title>Архив чата MinecraftOnline (MCA)</title>
     <meta name="title" content="Архив чата MinecraftOnline (MCA)">
-    <meta name="description" content="Просмотр внутриигрового чата сервера MinecraftOnline">
+    <meta name="description" content="Просматривайте внутриигровой чат сервера MinecraftOnline!">
     <meta name="keywords" content="mco, minecraftonline, chat, archive, chatlogs, chatlog, irc">
     <meta name="author" content="dogotrigger">
 </head>
 <html>
-    <link rel="stylesheet" href="mca-ui.css">
     <body>
         <div class="mca_page">
             <h1>Архив чата MinecraftOnline (MCA)</h1>
             <div class="mca_disclaimer">Неофициальный проект. Ни MinecraftOnline, ни MinecraftOnline Chat Archive не связаны с компанией Mojang AB</div>
             <div class="mca_disclaimer">Создатель MCA: @dogotrigger. За вопросами и подробностями обращайтесь в Телеграм/Дискорд/Твиттер</div>
-            <div class="mca_disclaimer"><div id="mca_version" style="display: inline-block"></div> <a href="https://github.com/SergeyMC9730/mca">Исходный код открыт под лицензией BSL 1.0</a></div>
+            <div class="mca_disclaimer"><div id="mca_version" style="display: inline-block"></div> Исходный код открыт под лицензией BSL 1.0. <a href="https://github.com/SergeyMC9730/mca">Исходный код</a></div>
             <hr>
             <div class="content" id="content">
-                <b class="mca_title">Добро пожаловать в АЧM!</b>
-                <button class="mca_right_side" onclick="mcaSwitchTheme()">Сменить тему</button>
-                <form action="../" class="mca_right_side">
-                    <input type="submit" class="mca_right_side" value="Назад" />
-                </form>
-                <form action="index.html" class="mca_right_side">
-                    <input type="submit" class="mca_right_side" value="English (US)" />
-                </form>  
-                <br><br>
-                Данный сайт предназначен для просмотра внутриигрового чата сервера под названием MinecraftOnline. Данный проект стал возможен благодаря имеющемуся на сервере ретранслятору в IRC, через который можно просматривать чат сервера, не заходя на него.
-                <br><br>
-                <b class="mca_title">Форматирование текста</b>
-                <br>
-                Каждое сообщение поделено на три части:
-                <ul>
-                    <li class="mca_timestamp">Время</li>
-                    <li class="mca_message_author">Никнейм</li>
-                    <li class="mca_message_content">Что случилось с НИКНЕЙМОМ или что НИКНЕЙМ написал</li>
-                </ul>
-                <br>
-                <i>Время</i> отображается в виде ЧЧ:ММ:СС, где ЧЧ - часы, ММ - минуты и СС - секунды. <b>Здесь используется часовой пояс МСК-3.</b>
-                <br>
-                <i>Никнейм</i> это тот, кто участвовал в событии, сказанном в следующей части. На MinecraftOnline присутствует система ролей, в которой игрок может быть либо <b>участником</b>, <b style="color: #00dfdf;">модератором</b> или <b style="color: #df0000;">админом</b>. Цвет в НИКНЕЙМЕ выражает роль игрока.
-                <br>
-                <div style="display: contents;">
-                    Следующим кусочком является <i>само сообщение</i> или <i>серверное событие</i>. В качестве первого таковым сообщением является то, что написал сам игроком. Если сообщение <class="mca_event_example">полностью подсвечено жёлтым цветом и написано курсивом, то такое сообщение на деле является <b>серверным событием</b>.  
+                <div id="mca-description">
+                    <b class="mca_title">Добро пожаловать в АЧM!</b>
+                    <button class="mca_right_side" onclick="mcaSwitchTheme()">Сменить тему</button>
+                    <form action="../index.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Назад" />
+                    </form> 
+                    <form action="index.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="English (US)" />
+                    </form>                
+                    <br><br>
+                    Данный сайт предназначен для просмотра внутриигрового чата сервера под названием MinecraftOnline. Данный проект стал возможен благодаря имеющемуся на сервере ретранслятору в IRC, через который можно просматривать чат сервера, не заходя на него.
+                    <br><br>
+                    <b class="mca_title">Форматирование текста</b>
+                    <br>
+                    Каждое сообщение поделено на три части:
+                    <ul>
+                        <li class="mca_timestamp">Время</li>
+                        <li class="mca_message_author">Никнейм</li>
+                        <li class="mca_message_content">Что случилось с НИКНЕЙМОМ или что НИКНЕЙМ написал</li>
+                    </ul>
+                    <br>
+                    <i>Время</i> отображается в виде «ЧЧ:ММ:СС», где ЧЧ — часы, ММ — минуты и СС — секунды. <b>Здесь используется часовой пояс МСК-3.</b>
+                    <br>
+                    <i>Никнейм</i> — это тот, кто участвовал в событии, сказанном в следующей части. На MinecraftOnline присутствует система ролей, в которой игрок может быть либо <b>участником</b>, либо <b style="color: #00dfdf;">модератором</b>, либо <b style="color: #df0000;">админом</b>. Цвет в НИКНЕЙМЕ выражает роль игрока.
+                    <br>
+                    <div style="display: contents;">
+                        Следующим кусочком является <i>само сообщение</i> или <i>серверное событие</i>. В качестве первого таковым сообщением является то, что написал сам игроком. Если сообщение <class="mca_event_example">полностью подсвечено жёлтым цветом и написано курсивом, то такое сообщение на деле является <b>серверным событием</b>.  
+                    </div>
+                    <br>
+                    <br>
+                    Если игрок <b>забанен</b>, то его сообщения в чате отображаются по-иному.
+                    <br>
+                    <div class="mca_message_banned" title="Причина: потому что пример">
+                        <div class="mca_timestamp">01:02:03</div>
+                        <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
+                        <div class="mca_message_author">Steve</div>
+                        <div class="mca_message_content_banned">Сообщения игрока зачёркнуты и обозначены красным цветом. Чтобы узнать, <b>почему тот или иной игрок был забанен</b>, наведите на сообщение курсором мыши.</div>
+                        <div class="mca_message_perm">(Забанен навсегда)</div>
+                    </div>
+                    <br><br>
+                    <b class="mca_title">Экскурс</b>
+                    <br>
+                    Данный сайт позволяет просматривать логи сервера за КАКОЙ-ЛИБО ДЕНЬ, или просматривать логи КОНКРЕТНОГО ИГРОКА. Используйте кнопки слева для поиска по первому принципу и кнопки посередине по второму.
+                    <br>
+                    <br>
+                    Вы можете совершать ДЕЙСТВИЯ над сообщениями. Первые обычно находятся справа. Чтобы включить ДЕЙСТВИЯ, выберите любые сообщения, кликнув или нажав по ним. По вашему желанию сайт может также отобразить лишь выбранные или создать короткую ссылку на них. Если необходимо просмотреть контекст сообщения, нажмите сначала на него, а затем на кнопку «Контекст». 
+                    <hr>
                 </div>
-                <br>
-                <br>
-                Если игрок <b>забанен</b>, то его сообщения в чате отображаются по-иному.
-                <br>
-                <div class="mca_message_banned" title="Причина: потому что пример">
-                    <div class="mca_timestamp">01:02:03</div>
-                    <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
-                    <div class="mca_message_author">Steve</div>
-                    <div class="mca_message_content_banned">Их зачёркнутые сообщения обозначены красным цветом. Чтобы узнать, <b>почему тот или иной игрок был забанен</b>, наведите на сообщение курсор мыши.</div>
-                    <div class="mca_message_perm">(Забанен навсегда)</div>
+                <div id="mca-embed-mode-buttons" hidden>
+                    <button class="mca_right_side" onclick="mcaSwitchTheme()">Сменить тему</button>
+                    <form action="../index.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Назад" />
+                    </form> 
+                    <form action="index.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="English (US)" />
+                    </form>
                 </div>
-                <br><br>
-                <b class="mca_title">Экскурс</b>
-                <br>
-                Данный сайт позволяет просматривать логи сервера за КАКОЙ-ЛИБО ДЕНЬ, или просматривать логи КОНКРЕТНОГО ИГРОКА. Используйте кнопки слева для поиска по первому принципу и кнопки справа по второму.
-                <hr>
                 <div id="date_selector_placeholder" class="date_selector_placeholder">
-                    <i>загрузка... пожалуйста, подождите...</i>
+                    <i id="date_selector_placeholder_text">Загрузка... Пожалуйста, подождите...</i>
                 </div>
-                <table class="mca_multiple_dates_container mca_top_container">
-                    <thead>
-                        <tr>
-                            <th scope="col">
-                                <div>
-                                    <div id="date_selector_y" class="date_selector">
-                                    <div class="csmall">Год</div>
-                                    </div>
-                                    <div id="date_selector_m" class="date_selector">
-                                        <div class="csmall">Месяц</div>
-                                    </div>
-                                    <div id="date_selector_d" class="date_selector">
-                                        <div class="csmall">День</div>
-                                </div>
-                                <br>
-                                <div style="transform: scale(1.125);">
-                                    <button onclick="mcaSearchByDate()">Поиск</button>
-                                </div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_vertical_line"></div>
-                            </th>
-                            <th scope="col">
-                                <div style="transform: scale(1.125);">
-                                    <div class="csmall">Никнейм:</div>
-                                    <input id="mca_username_input">
+                <div class="mca_top_container" style="align-items: center; display: grid">
+                    <table id="mca-controller" class="mca_multiple_dates_container">
+                        <thead>
+                            <tr>
+                                <th scope="col" id="mca-controller-date-1">
                                     <div>
-                                        <br>
-                                        <label class="csmall">Сортировка от:</label>
-                                        <select name="mca_search_sorter" id="mca_search_sorter">
-                                            <option value="oldest">самых старых к новым</option>
-                                            <option value="newest">новых к самым старым</option>
-                                            <option value="newest-rev">последних дней к предыдущим</option>
-                                        </select>
+                                        <div id="date_selector_y" class="date_selector">
+                                        <div class="csmall">Год</div>
+                                        </div>
+                                        <div id="date_selector_m" class="date_selector">
+                                            <div class="csmall">Месяц</div>
+                                        </div>
+                                        <div id="date_selector_d" class="date_selector">
+                                            <div class="csmall">День</div>
                                     </div>
                                     <br>
-                                    <button onclick="mcaSearchByUsername()">Поиск</button>
-                                </div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_vertical_line"></div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_logo_small">Действия</div>
-                                <br>
-                                <div style="transform: scale(1.125);">
-                                    <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Показать только выбранное</button>
-                                </div>
-                                <div class="mca_error_desc" id="mca-screenshot-label">Для отфильтрации лишнего выберите нужные сообщения.</div>
-                            </th>
-                        </tr>
-                    </thead>
-                </table>
-                <hr>
+                                    <div style="transform: scale(1.125);">
+                                        <button onclick="mcaSearchByDate()">Поиск</button>
+                                    </div>
+                                </th>
+                                <th scope="col" id="mca-controller-date-2">
+                                    <div class="mca_vertical_line"></div>
+                                </th>
+                                <th scope="col" id="mca-controller-user-1">
+                                    <div style="transform: scale(1.125);">
+                                        <div class="csmall">Никнейм:</div>
+                                        <input id="mca_username_input">
+                                        <div style="display: none;">
+                                            <input type="checkbox" id="nick-begin" unchecked/>
+                                            <label class="csmall">Искать по началу ника</label>
+                                        </div>
+                                        <div style="display: none;">
+                                            <input type="checkbox" id="nick-case-ins" checked/>
+                                            <label class="csmall">Учитывать регистр</label>
+                                        </div>
+                                        <div>
+                                            <br>
+                                            <label class="csmall">Сортировка</label>
+                                            <select name="mca_search_sorter" id="mca_search_sorter">
+                                                <option value="oldest">от старого сообщ. к последнему</option>
+                                                <option value="newest">от последнего сообщ. к старому</option>
+                                                <option value="newest-rev">от недавнего дня к предыдущему</option>
+                                            </select>
+                                        </div>
+                                        <br>
+                                        <button onclick="mcaSearchByUsername()">Поиск</button>
+                                    </div>
+                                </th>
+                                <th scope="col" id="mca-controller-user-2">
+                                    <div class="mca_vertical_line"></div>
+                                </th>
+                                <th scope="col">
+                                    <div class="mca_logo_small">Действия</div>
+                                    <br>
+                                    <div style="transform: scale(1.125);">
+                                        <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Показать только выбранное</button>
+                                        <br>
+                                        <button onclick="mcaPerformLinking()" disabled id="mca-link-btn">Создать ссылку</button>
+                                        <button onclick="mcaPerformContextVisibility()" disabled id="mca-sfl-btn">Контекст</button>
+                                    </div>
+                                    <br id="mca-actions-br">
+                                    <div class="mca_error_desc" id="mca-screenshot-label">Для начала работы выберите нужные сообщение</div>
+                                </th>
+                            </tr>
+                        </thead>
+                    </table>
+                    <hr id="mca-controller-hr" style="width: 100%">
+                    <div id="mca-linker" class="mca_linker_object" hidden>
+                        <div id="mca-linker-label" class="mca_small_title">
+                            Ссылка на выбранные сообщения:
+                        </div>
+                        <br>
+                        <div id="mca-linker-link" class="mca_small_title_b">
+                            ссылка
+                        </div>
+                        <div class="mca_small_title" style="gap: 15px">
+                            <button style="transform: scale(1.25); gap: 15px; display: grid;" onclick="mcaCopyLink()" id="mca-copy-link-btn">Скопировать</button>
+                            <button style="transform: scale(1.25);" onclick="mcaCloseLinker()" id="mca-copy-link-btn">Закрыть</button>
+                        </div>
+                    </div>
+                    <hr id="mca-linker-hr" style="width: 100%" hidden>
+                </div>
                 <div id="messages"></div>
-                <button class="mca_big_button" onclick="mcaNextPage()">Следующая страница</button>
+                <button id="mca-next-page-btn" class="mca_big_button" onclick="mcaNextPage()">Следующая страница</button>
             </div>
         </div>
     </body>
-    <script type="module" src="mca-logic-preloader-ru.js"></script>
+    <script src="mca-extra.js"></script>
+    <script src="mca-translation.js"></script>
+    <script src="mca-logic.js"></script>
+    <script>
+        mcaInit("ru");
+    </script>
+    <link rel="stylesheet" href="mca-ui.css">
 </html>

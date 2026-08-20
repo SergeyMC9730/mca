@@ -13,16 +13,14 @@ void _mcaRequestCompleted(void *cls, struct MHD_Connection *connection,
 {
     struct mca_post_context *con_info = *req_cls;
 
-    if (NULL == con_info) return;
+    if (!con_info) return;
 
     if (con_info->con_type == 1) {
-        printf("i do post cleanup\n");
-        MHD_destroy_post_processor (con_info->postprocessor);
-        if (con_info->str) free(con_info->str);
+        MHD_destroy_post_processor(con_info->postprocessor);
     }
 
-    printf("i do default cleanup\n");
-
-    free (con_info);
+    if (con_info->str) free(con_info->str);
+    free(con_info);
+    
     *req_cls = NULL;
 }

@@ -15,7 +15,7 @@ int _mcaProcessApiGetWebInfo(struct MHD_Connection *connection, const char *req)
     cJSON_AddStringToObject(js, "api_version", MCA_WEB_VERSION);
     cJSON_AddNumberToObject(js, "api_version_id", MCA_WEB_VERSION_ID);
 
-    char *json_output = cJSON_Print(js);
+    char *json_output = cJSON_PrintUnformatted(js);
     cJSON_Delete(js);
     return _mcaWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
 }

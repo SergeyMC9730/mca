@@ -9,8 +9,9 @@
 #include <microhttpd.h>
 #include <stdint.h>
 
-#define MCA_WEB_VERSION "1.2.0"
-#define MCA_WEB_VERSION_ID 0x010200
+#define MCA_WEB_VERSION "1.2.2"
+#define MCA_WEB_VERSION_ID 0x010220
+#define CON_TYPE_RAW_POST 2
 
 typedef struct cJSON cJSON;
 
@@ -26,6 +27,12 @@ struct mco_text_pointer {
     unsigned long ptr;
     size_t sz;
 };
+typedef struct mca_uuid {
+    unsigned char e[16];
+} mca_uuid;
+typedef struct mca_small_id {
+    unsigned char e[4];
+} mca_small_id;
 #pragma pack(pop)
 
 enum mca_sort_alg {
@@ -42,8 +49,25 @@ int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req);
 int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req);
 int _mcaProcessApiGetWebInfo(struct MHD_Connection *connection, const char *req);
 int _mcaProcessApiRenderChat(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiPostEmbedGen(struct MHD_Connection *connection, const char *req, const char *body);
+int _mcaProcessApiGetSearchStatus(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiPostGlobalSearch(struct MHD_Connection *connection, const char *req, const char *body);
+int _mcaProcessApiGetEmbed(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetLogsContext(struct MHD_Connection *connection, const char *req);
 
 int _mcaProcessApiReq(struct MHD_Connection *connection, const char *req, const char *method);
+int _mcaProcessApiPost(struct MHD_Connection *connection, const char *req, struct mca_post_context *ctx);
+
+char *_mcaGetMessage(const char *message_id);
+unsigned char _mcaMessageIdCorrect(const char *message_id);
+
+mca_uuid _mcaUuidGen();
+char *_mcaUuidToString(mca_uuid uuid);
+mca_uuid _mcaUuidFromString(const char *str);
+
+mca_small_id _mcaSmallIdGen();
+char *_mcaSmallIdToString(mca_small_id uuid);
+mca_small_id _mcaSmallIdFromString(const char *str);
 
 enum MHD_Result _mcaMhdAnswer(void *cls, struct MHD_Connection *connection,
                             const char *url,

@@ -6,13 +6,13 @@
 
 "use strict";
 
-import { mcaTrSelectLanguage, mcaTrGet, mcaTrGetEntries, mcaTrGetExt } from "./mca-translation.js";
-import { mcaIsMobile } from "./mca-extra.js";
+// import { mcaTrSelectLanguage, mcaTrGet, mcaTrGetEntries, mcaTrGetExt, mcaTrGetLanguage } from "./mca-translation.js";
+// import { mcaIsMobile } from "./mca-extra.js";
 
 var mca_state = {
     selected_year: "23",
-    selected_month: "1",
-    selected_day: "1",
+    selected_month: "01",
+    selected_day: "01",
     last_mid: 0,
     page: 1,
     last_message: null,
@@ -35,7 +35,7 @@ var mca_state = {
         "spacecool", "Swissm4n", "TenderGloveBoy", "theschlozmeister",
         "Tindwcel", "Txkeykeeper", "Unkle_Genny", "Vostret",
         "watertriber", "Xanpi3000", "Xyginator", "yourshadowdr",
-        "_deckard", "_semilight"
+        "_deckard", "_semilight", "Axilie"
     ],
     staff_admins: [
         "14mRh4X0r", "AlphaAlex115", "Anna_28", "BastetFurry",
@@ -57,11 +57,21 @@ var mca_state = {
     search_username: "",
     ui_modified_elements: [],
     ui_selected_elements: [],
+    ui_hidden_elements: [],
+    ui_temp_elements: [],
     current_messages: [],
     filter_enabled: false,
     sort_alg: 0,
     filter_prev_position: 0,
-    have_active_request: false
+    have_active_request: false,
+    embed_mode: false,
+    dev_mode: false,
+    mklink_action: false,
+    embed_new: null,
+    made_link: false,
+    link_outdated: false,
+    link_url: "",
+    lock_autoupdating: false
 }
 
 var idsToMonths = []
@@ -131,6 +141,7 @@ function mcaElementInViewport(el) {
 
 async function mcaFigureOutBanReason(username, messageDivArray = []) {
     console.log("figuring out ban reason for", username)
+    return
     // const options = {
     //     method: 'GET',
     //     mode: 'no-cors'
@@ -166,19 +177,37 @@ function mcaEscapeHtml(str) {
 
 function mcaUpdateActionList() {
     var screenshot_btn = document.getElementById("mca-screenshot-btn");
+    var link_btn = document.getElementById("mca-link-btn");
+    var sfl_btn = document.getElementById("mca-sfl-btn");
     var screenshot_label = document.getElementById("mca-screenshot-label");
 
     if (mca_state.ui_selected_elements.length == 0) {
         screenshot_btn.disabled = true;
+        link_btn.disabled = true;
+        sfl_btn.disabled = true;
         screenshot_label.textContent = mcaTrGet("mca.screenshot.chk1");
+        document.getElementById("mca-actions-br").hidden = undefined;
     } else {
         screenshot_btn.disabled = undefined;
         screenshot_label.textContent = "";
+        document.getElementById("mca-actions-br").hidden = true;
+        link_btn.disabled = undefined;
+        if (mca_state.ui_selected_elements.length == 1) {
+            sfl_btn.disabled = undefined;
+        } else {
+            sfl_btn.disabled = true;
+        }
     }
 }
 
 function mcaSelectChatMessage(ctx = new HTMLElement) {
     if (mca_state.filter_enabled) return;
+    if (mca_state.embed_mode && mca_state.embed_new == null) return;
+
+    if (mca_state.made_link) {
+        mca_state.link_outdated = true
+        document.getElementById("mca-linker-label").textContent = mcaTrGet("mca.link.done.outdated");
+    }
 
     var exists = [false, 0, null]
     mca_state.ui_selected_elements.forEach((el, idx) => {
@@ -272,6 +301,7 @@ function mcaAppendChat(mlist = ["", ""]) {
             const dateDiv = document.createElement("div");
             dateDiv.className = "mca_new_day_title";
             dateDiv.textContent = mcaFormatDate(timestamp);
+            dateDiv.setAttribute("orig", mcaFormatDate(timestamp));
             dateSelectObj.appendChild(dateDiv);
         }
         mca_state.prev_timestamp = timestamp;
@@ -344,14 +374,6 @@ function mcaAppendChat(mlist = ["", ""]) {
                     content = content.replace(mcaTrGetExt("en", entry), mcaTrGet(entry));
                 }
             })
-            // content = content
-            //     .replace("joined the game", mcaTrGet("mca.chat.joined"))
-            //     .replace("left the game", mcaTrGet("mca.chat.left"))
-            //     .replace("was not allowed to connect", mcaTrGet("mca.chat.not_allowed"))
-            //     .replace("Invalid username!", mcaTrGet("mca.chat.not_allowed.username"))
-            //     .replace("Outdated client!", mcaTrGet("mca.chat.not_allowed.outdated"))
-            //     .replace("Took too long to log in", mcaTrGet("mca.chat.not_allowed.too_long"))
-            //     .replace("has made the advancement", mcaTrGet("mca.chat.advancement"))
 
             const messageDiv = document.createElement('div');
             messageDiv.className = dbClassName;
@@ -401,15 +423,21 @@ function mcaAppendChat(mlist = ["", ""]) {
     });
 }
 
-async function mcaCreateListingRequest() {
+async function mcaAskDatabase() {
     if (mca_state.banlist.length == 0) {
         const blist_raw = await fetch(
             `${host}/database.json`
         )
-        const blist = await blist_raw.json();
-        blist_raw.text();
-        mca_state.banlist = blist.banned_players;
+        const blistt = await blist_raw.text();
+        if (blistt.length > 2) {
+            const blist = JSON.parse(blistt);
+            mca_state.banlist = blist.banned_players;
+        }
     }
+}
+
+async function mcaCreateListingRequest() {
+    await mcaAskDatabase();
 
     if (mca_state.filter_enabled) return;
 
@@ -439,11 +467,18 @@ async function mcaCreateListingRequest() {
     mca_state.have_active_request = false;
 }
 
-async function mcaOpenListing() {
+function mcaPrepareListingCreation(a_page = 1) {
     mca_state.ui_selected_elements = [];
+    mca_state.ui_hidden_elements = [];
     mca_state.current_messages = [];
+    mca_state.ui_temp_elements = [];
     mca_state.filter_enabled = false;
     mca_state.filter_prev_position = window.scrollY;
+    mca_state.made_link = false;
+    mca_state.link_outdated = false;
+
+    document.getElementById("mca-linker").hidden = true;
+    document.getElementById("mca-linker-hr").hidden = true;
 
     const scrY = window.scrollY;
     const scrX = window.scrollX;
@@ -455,8 +490,14 @@ async function mcaOpenListing() {
     mcaUpdateActionList();
 
     mca_state.last_mid = 0
-    mca_state.page = 1
+    mca_state.page = a_page
     mca_state.prev_timestamp = 0
+}
+
+async function mcaOpenListing() {
+    if (mca_state.embed_mode) return;
+
+    mcaPrepareListingCreation();
 
     var dateSelectObj = document.getElementById("messages");
     switch (mca_state.search_mode) {
@@ -532,9 +573,13 @@ async function mcaUpdateDay() {
 
     mca_state.selected_day = mcaUpdateDateSel("date_selector_d", "date_select_d", ylist, (new_value) => {
         mca_state.selected_day = new_value;
-        mcaSearchByDate();
+        if (!mca_state.lock_autoupdating) {
+            mcaSearchByDate();
+        }
     })
-    mcaSearchByDate();
+    if (!mca_state.lock_autoupdating) {
+        await mcaSearchByDate();
+    }
 }
 
 async function mcaUpdateMonth() {
@@ -548,7 +593,7 @@ async function mcaUpdateMonth() {
         mcaUpdateDay();
     }, "", idsToMonths)
 
-    mcaUpdateDay();
+    await mcaUpdateDay();
 }
 
 async function mcaUpdateYear() {
@@ -562,7 +607,7 @@ async function mcaUpdateYear() {
         mcaUpdateMonth();
     }, "20")
 
-    mcaUpdateMonth();
+    await mcaUpdateMonth();
 
     document.getElementById('date_selector_placeholder').style.display = 'none';
 }
@@ -610,6 +655,185 @@ function mcaShowElement(ctx = new HTMLElement) {
     ctx.style.display = "";
 }
 
+function mcaCopyData(ctx = new HTMLElement, index = 0) {
+    const date = ctx.parentNode.getAttribute("orig");
+    var result = `${date}:`
+    const parent = ctx.parentNode.parentNode;
+    for (var i = index + 1; i < parent.children.length; i++) {
+        var time = "";
+        var author = "";
+        var content = "";
+        var is_event = false;
+        const nd = parent.children.item(i)
+        if (
+            (nd.className == "mca_message" || 
+            nd.className == "mca_message_banned" ||
+            nd.className == "mca_message_banned_mobile_a" ||
+            nd.className == "mca_message_banned_mobile_b" ||
+            nd.className == "mca_message_mobile_a" ||
+            nd.className == "mca_message_mobile_b") &&
+            nd.style.display != "none"
+        ) {
+            time = nd.getElementsByClassName("mca_timestamp").item(0).textContent;
+            var tries = ["mca_message_author", "mca_message_author_mod", "mca_message_author_admin"]
+            var found = false;
+            tries.forEach(tr => {
+                if (found) return;
+
+                var nd2 = nd.getElementsByClassName(tr);
+                if (nd2.length == 0) return;
+
+                author = nd2.item(0).textContent;
+                found = true
+            })
+            var nd3 = nd.getElementsByClassName("mca_event");
+            if (nd3.length == 0) {
+                nd3 = nd.getElementsByClassName("mca_event_banned");
+            }
+            if (nd3.length != 0) {
+                is_event = true;
+                content = nd3.item(0).textContent
+            } else {
+                tries = ["mca_message_content", "mca_message_content_banned"]
+                found = false;
+                tries.forEach(tr => {
+                    if (found) return;
+
+                    var nd2 = nd.getElementsByClassName(tr);
+                    if (nd2.length == 0) return;
+
+                    content = nd2.item(0).textContent;
+                    found = true
+                })
+            }
+
+            if (is_event) {
+                result += `\n[${time}] ${content}`
+            } else {
+                result += `\n[${time}] <${author}> ${content}`
+            }
+        } else if (nd.className == "mca_new_day_title") {
+            break;
+        }
+    }
+    navigator.clipboard.writeText(result).then(() => {
+        alert(mcaTrGet("mca.copy.success"));
+    })
+}
+function mcaCopyDataForWiki(ctx = new HTMLElement, index = 0) {
+    const date = ctx.parentNode.getAttribute("orig");
+    var result = `'''${date}:'''`
+    const parent = ctx.parentNode.parentNode;
+    for (var i = index + 1; i < parent.children.length; i++) {
+        var time = "";
+        var author = "";
+        var content = "";
+        var is_event = false;
+        const nd = parent.children.item(i)
+        if (
+            (nd.className == "mca_message" || 
+            nd.className == "mca_message_banned" ||
+            nd.className == "mca_message_banned_mobile_a" ||
+            nd.className == "mca_message_banned_mobile_b" ||
+            nd.className == "mca_message_mobile_a" ||
+            nd.className == "mca_message_mobile_b") &&
+            nd.style.display != "none"
+        ) {
+            time = nd.getElementsByClassName("mca_timestamp").item(0).textContent;
+            var tries = ["mca_message_author", "mca_message_author_mod", "mca_message_author_admin"]
+            var found = false;
+            tries.forEach(tr => {
+                if (found) return;
+
+                var nd2 = nd.getElementsByClassName(tr);
+                if (nd2.length == 0) return;
+
+                author = nd2.item(0).textContent;
+                found = true
+            })
+            var nd3 = nd.getElementsByClassName("mca_event");
+            if (nd3.length == 0) {
+                nd3 = nd.getElementsByClassName("mca_event_banned");
+            }
+            if (nd3.length != 0) {
+                is_event = true;
+                content = nd3.item(0).textContent
+            } else {
+                tries = ["mca_message_content", "mca_message_content_banned"]
+                found = false;
+                tries.forEach(tr => {
+                    if (found) return;
+
+                    var nd2 = nd.getElementsByClassName(tr);
+                    if (nd2.length == 0) return;
+
+                    content = nd2.item(0).textContent;
+                    found = true
+                })
+            }
+
+            if (is_event) {
+                var nc = content.split(" ");
+                author = nc[0]
+                content = nc.slice(1).join(' ');
+                result += `<br><code>{{User|${author}}} ${content}</code>`
+            } else {
+                result += `<br><code><{{User|${author}}}> ${content}</code>`
+            }
+        } else if (nd.className == "mca_new_day_title") {
+            break;
+        }
+    }
+    navigator.clipboard.writeText(result).then(() => {
+        alert(mcaTrGet("mca.copy.success"));
+    })
+}
+
+async function mcaPerformLinking() {
+    if (mca_state.mklink_action) return;
+    if (mca_state.ui_selected_elements.length == 0) return;
+
+    mca_state.made_link = false;
+    mca_state.link_outdated = false;
+    mca_state.mklink_action = true;
+
+    document.getElementById("mca-linker").hidden = true;
+    document.getElementById("mca-linker-hr").hidden = true;
+    document.getElementById("mca-linker-label").textContent = mcaTrGet("mca.link.done");
+
+    var allowed_messages = [];
+    mca_state.ui_selected_elements.forEach(msg => {
+        allowed_messages.push(msg.getAttribute("api_response"))
+    });
+
+    try {
+        const response = await fetch(`${host}/api/mca/v1/gen_embed`, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json" 
+            },
+            body: JSON.stringify(allowed_messages)
+        });
+        const rs = await response.text()
+        if (rs.at(0) == '-') {
+            alert(`${mcaTrGet("mca.link.error")}${mcaTrGet(`mca.link.${rs.at(1)}`)}`);
+        } else {
+            console.log(mcaTrGetLanguage());
+            var suffix = (mcaTrGetLanguage() == "ru") ? "index-ru.html" : "";
+            mca_state.link_url = `${host}/mca/${suffix}?e=${rs}`;
+            document.getElementById("mca-linker-link").textContent = mca_state.link_url;
+            document.getElementById("mca-linker").hidden = undefined;
+            document.getElementById("mca-linker-hr").hidden = undefined;
+            mca_state.made_link = true;
+        }
+    } catch (e) {
+        mca_state.mklink_action = false;
+        console.error(e);
+    }
+
+    mca_state.mklink_action = false;
+}
+
 function mcaPerformFiltering() {
     if (mca_state.ui_selected_elements.length == 0) return;
 
@@ -651,6 +875,74 @@ function mcaPerformFiltering() {
 
     mca_state.filter_enabled = !mca_state.filter_enabled;
 
+    if (mca_state.filter_enabled) {
+        if (true) {
+            var dateSelectObj = document.getElementById("messages");
+            if (dateSelectObj) {
+                var prev_node = null;
+                for (var i = 0; i < dateSelectObj.children.length; i++) {
+                    const nd = dateSelectObj.children.item(i);
+                    if (!nd) continue;
+                    if (nd.style.display == "none") continue;
+
+                    if (prev_node != null) {
+                        if (nd.className == "mca_new_day_title" && prev_node.className == "mca_new_day_title") {
+                            mcaHideElement(prev_node);
+                            mca_state.ui_hidden_elements.push(prev_node);
+                        }
+                    }
+                    prev_node = nd;
+                }
+
+                for (var i = 0; i < dateSelectObj.children.length; i++) {
+                    const nd = dateSelectObj.children.item(dateSelectObj.children.length - i);
+                    if (!nd) continue;
+                    if (nd.style.display == "none") continue;
+
+                    if (nd.className == "mca_new_day_title") {
+                        mcaHideElement(prev_node); 
+                        mca_state.ui_hidden_elements.push(prev_node);
+                        break
+                    }
+                }
+
+                for (var i = 0; i < dateSelectObj.children.length; i++) {
+                    const nd = dateSelectObj.children.item(i);
+                    if (!nd) continue;
+                    if (nd.style.display == "none") continue;
+
+                    if (nd.className == "mca_new_day_title") {
+                        // <button onclick="mcaSearchByUsername()">Search</button>
+                        // nd.innerHTML += `<button onclick="mcaSearchByUsername()">Search</button>`
+                        var btn1 = document.createElement("button");
+                        btn1.setAttribute("onclick", `mcaCopyData(this, ${i});`);
+                        btn1.textContent = mcaTrGet("mca.copy.default");
+                        var btn2 = document.createElement("button");
+                        btn2.setAttribute("onclick", `mcaCopyDataForWiki(this, ${i});`);
+                        btn2.textContent = mcaTrGet("mca.copy.wiki");
+                        nd.appendChild(btn1);
+                        nd.appendChild(btn2);
+                        mca_state.ui_temp_elements.push(btn1);
+                        mca_state.ui_temp_elements.push(btn2);
+                    }
+                }
+            }
+
+            mca_state.ui_selected_elements.forEach(nd => {
+                mcaShowElement(nd)
+            })
+        }
+    } else {
+        mca_state.ui_hidden_elements.forEach(nd => {
+            mcaShowElement(nd)
+        })
+        mca_state.ui_hidden_elements = [];
+        mca_state.ui_temp_elements.forEach(nd => {
+            nd.remove();
+        })
+        mca_state.ui_temp_elements = [];
+    }
+
     var btn = document.getElementById("mca-screenshot-btn")
     if (mca_state.filter_enabled) {
         btn.textContent = mcaTrGet("mca.filter.all")
@@ -659,40 +951,21 @@ function mcaPerformFiltering() {
         console.log(mca_state.filter_prev_position);
         window.scrollTo(0, mca_state.filter_prev_position)
     }
-
-    if (mca_state.filter_enabled) {
-
-    }
 }
 
-window.mcaSearchByUsername = mcaSearchByUsername;
-window.mcaSearchByDate = mcaSearchByDate;
-window.mcaSwitchTheme = mcaSwitchTheme;
-window.mcaSelectChatMessage = mcaSelectChatMessage;
-window.mcaNextPage = mcaNextPage;
-window.mcaPerformFiltering = mcaPerformFiltering;
-
-mca_state.staff_mods = mcaLowercaseArray(mca_state.staff_mods)
-mca_state.staff_admins = mcaLowercaseArray(mca_state.staff_admins)
-
-async function mcaGetVersion() {
-    const ylist_raw = await fetch(
-        `${host}/api/mca/v1/get_web_info`
-    )
-    const ylist = await ylist_raw.json()
-    var versionTag = document.getElementById("mca_version");
-    versionTag.textContent = mcaTrGet("mca.version", ylist.api_version);
+function mcaCopyLink() {
+    navigator.clipboard.writeText(mca_state.link_url).then(() => {
+        alert(mcaTrGet("mca.copy.success"));
+    })
+}
+function mcaCloseLinker() {
+    document.getElementById("mca-linker").hidden = true;
+    document.getElementById("mca-linker-hr").hidden = true;
 }
 
-export function mcaInit(language = "") {
-    mcaSyncTheme();
-
-    mcaTrSelectLanguage(language);
-
-    mcaGetVersion();
-
+async function mcaPrepareSearchSystem() {
     idsToMonths = mcaTrGet("mca.ui.month_lookup");
-    mcaUpdateYear()
+    await mcaUpdateYear()
 
     const sortSelector = document.getElementById("mca_search_sorter");
     sortSelector.addEventListener('change', function () {
@@ -716,9 +989,204 @@ export function mcaInit(language = "") {
     setInterval(() => {
         if (mca_state.have_active_request) return
         if (mcaElementInViewport(mca_state.last_message) && !document.getElementById("mca_messages_end")) {
-            mcaNextPage();
+            if (!mca_state.embed_mode) {
+                mcaNextPage();
+            }
         }
     }, 500)
+}
+
+async function mcaPerformContextVisibility() {
+    if (mca_state.ui_selected_elements.length != 1) return;
+
+    var apir = "";
+    mca_state.ui_selected_elements.forEach(msg => {
+        apir = msg.getAttribute("api_response")
+    });
+
+    console.log(apir);
+
+    mcaPrepareListingCreation();
+
+    document.getElementById("mca-controller-date-1").hidden = undefined;
+    document.getElementById("mca-controller-date-2").hidden = undefined;
+    document.getElementById("mca-controller-user-1").hidden = undefined;
+    document.getElementById("mca-controller-user-2").hidden = undefined;
+    // document.getElementById("mca-controller-hr").hidden = true;
+    // document.getElementById("mca-next-page-btn").hidden = undefined;
+    // document.getElementById("mca-embed-mode-buttons").hidden = true;
+
+    if (mca_state.embed_mode) {
+        await mcaPrepareSearchSystem();
+    }
+
+    var dateSelectObj = document.getElementById("messages");
+    var dateDiv = document.createElement("div");
+    dateDiv.className = "mca_new_day_title";
+    dateDiv.textContent = mcaTrGet("mca.search.context");
+    dateSelectObj.appendChild(dateDiv);
+
+    const ylist_raw = await fetch(
+        `${host}/api/mca/v1/get_context?mid=${apir}`
+    );
+    const ylist_text = await ylist_raw.text();
+    if (ylist_text.at(0) == '-') {
+        mcaPrepareListingCreation();
+
+        var dateSelectObj = document.getElementById("messages");
+        const dateDiv = document.createElement("div");
+        dateDiv.className = "mca_new_day_title";
+        dateDiv.textContent = mcaTrGet("mca.search.context.not-found");
+        dateSelectObj.appendChild(dateDiv);
+        return;
+    }
+
+    mca_state.lock_autoupdating = true;
+
+    const datea = apir.split("_")[0].split(".");
+    console.log(datea);
+    mca_state.selected_year = parseInt(datea[0]);
+    mca_state.selected_month = parseInt(datea[1]);
+    mca_state.selected_day = parseInt(datea[2]);
+
+    mca_state.embed_mode = false;
+    mca_state.search_mode = 0;
+    var p = parseInt(ylist_text);
+    var times = 0;
+    if (p == 1) {} else if (p == 2) {
+        times = 1;
+    } else if (p > 2) {
+        times = 2;
+    }
+
+    p -= times;
+    mcaPrepareListingCreation(p);
+
+    console.log(p, times, parseInt(ylist_text))
+
+    dateSelectObj = document.getElementById("messages");
+    dateDiv = document.createElement("div");
+    dateDiv.className = "mca_new_day_title";
+    dateDiv.textContent = mcaTrGet("mca.search.date");
+    dateSelectObj.appendChild(dateDiv);
+
+    for (var i = 0; i < times; i++) {
+        mca_state.page++;
+        await mcaCreateListingRequest();
+    }
+    await mcaCreateListingRequest();
+
+    await mcaUpdateMonth();
+    await mcaUpdateDay();
+
+    document.getElementById("date_select_y").value = datea[0];
+    document.getElementById("date_select_m").value = datea[1];
+    document.getElementById("date_select_d").value = datea[2];
+
+    mca_state.selected_year = parseInt(datea[0]);
+    mca_state.selected_month = parseInt(datea[1]);
+    mca_state.selected_day = parseInt(datea[2]);
+
+    console.log(mca_state.current_messages.length);
+
+    mca_state.current_messages.forEach(msg => {
+        var apir2 = msg.getAttribute("api_response")
+        if (apir == apir2) {
+            msg.scrollIntoView({ 
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+    })
+
+    mca_state.lock_autoupdating = false;
+
+    if (document.getElementById("mca_messages_end")) {
+        document.getElementById("mca_messages_end").remove()
+    }
+}
+
+
+window.mcaSearchByUsername = mcaSearchByUsername;
+window.mcaSearchByDate = mcaSearchByDate;
+window.mcaSwitchTheme = mcaSwitchTheme;
+window.mcaSelectChatMessage = mcaSelectChatMessage;
+window.mcaNextPage = mcaNextPage;
+window.mcaPerformFiltering = mcaPerformFiltering;
+window.mcaCopyData = mcaCopyData;
+window.mcaCopyDataForWiki = mcaCopyDataForWiki;
+window.mcaPerformLinking = mcaPerformLinking;
+window.mcaCopyLink = mcaCopyLink;
+window.mcaPerformContextVisibility = mcaPerformContextVisibility;
+window.mcaCloseLinker = mcaCloseLinker;
+
+mca_state.staff_mods = mcaLowercaseArray(mca_state.staff_mods)
+mca_state.staff_admins = mcaLowercaseArray(mca_state.staff_admins)
+
+async function mcaGetVersion() {
+    const ylist_raw = await fetch(
+        `${host}/api/mca/v1/get_web_info`
+    )
+    const ylist = await ylist_raw.json()
+    var versionTag = document.getElementById("mca_version");
+    versionTag.textContent = mcaTrGet("mca.version", ylist.api_version);
+}
+
+async function mcaEmbedCreate() {
+    await mcaAskDatabase();
+
+    if (mca_state.embed_new == null) {
+        mcaAppendChat(window.message_table);
+    } else {
+        const ylist_raw = await fetch(
+            `${host}/api/mca/v1/get_embed?uuid=${mca_state.embed_new}`
+        )
+        const text = await ylist_raw.text();
+        if (text.at(0) == "-") {
+            document.getElementById("mca-controller").hidden = true;
+            document.getElementById("mca-controller-hr").hidden = true;
+            document.getElementById("date_selector_placeholder_text").textContent = `${mcaTrGet("mca.link.error")}${mcaTrGet(`mca.link.read.${text.at(1)}`)}`
+        } else {
+            const j = JSON.parse(text);
+            document.getElementById("date_selector_placeholder").hidden = true;
+            mcaAppendChat(j);
+        }
+    }
+}
+
+function mcaInit(language = "") {
+    const test = document.getElementById("mca-embed-instance");
+    const test2 = document.getElementById("mca-embed-sync-theme");
+    const urlParams = new URLSearchParams(window.location.search);
+    if ((test && window.message_table) || (urlParams.has("e"))) {
+        console.log("EMBED MODE")
+        mca_state.embed_mode = true;
+    }
+
+    mcaTrSelectLanguage(language);
+
+    if (!mca_state.embed_mode) {
+        mcaSyncTheme();
+        mcaGetVersion();
+        mcaPrepareSearchSystem();
+    } else {
+        if (test2 || urlParams.has("e")) {
+            mcaSyncTheme();
+        }
+        if (urlParams.has("e")) {
+            mcaGetVersion();
+            document.getElementById("mca-description").hidden = true;
+            document.getElementById("mca-controller-date-1").hidden = true;
+            document.getElementById("mca-controller-date-2").hidden = true;
+            document.getElementById("mca-controller-user-1").hidden = true;
+            document.getElementById("mca-controller-user-2").hidden = true;
+            // document.getElementById("mca-controller-hr").hidden = true;
+            document.getElementById("mca-next-page-btn").hidden = true;
+            document.getElementById("mca-embed-mode-buttons").hidden = undefined;
+            mca_state.embed_new = urlParams.get("e");
+        }
+    }
+
     setInterval(() => {
         var elements = document.querySelectorAll('.mca_page');
         if (window.innerHeight > window.innerWidth || mcaIsMobile() || window.devicePixelRatio >= 1.5 || window.innerWidth <= 900) {
@@ -738,4 +1206,11 @@ export function mcaInit(language = "") {
             });
         }
     }, 100)
+    
+    if (mca_state.embed_mode) {
+        mcaEmbedCreate();
+    }
 }
+
+window.mca_state = mca_state;
+window.mcaInit = mcaInit;

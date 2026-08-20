@@ -6,7 +6,7 @@
 
 "use strict";
 
-export function sprintf(format = "", ...args) {
+function sprintf(format = "", ...args) {
     if (args.length == 0) return format;
 
     var str_d = format.split("$");
@@ -27,9 +27,12 @@ export function sprintf(format = "", ...args) {
     return new_str;
 }
 
-export function mcaIsMobile() {
+function mcaIsMobile() {
     const userAgent = navigator.userAgent || navigator.vendor || window.opera;
     const mobileRegex = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
 
     return mobileRegex.test(userAgent);
 }
+
+window.sprintf = sprintf;
+window.mcaIsMobile = mcaIsMobile;

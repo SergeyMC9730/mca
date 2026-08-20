@@ -14,6 +14,10 @@ body {
     padding-bottom: 50px;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .mca_page {
     max-width: 1000px;
     width: 50%;
@@ -62,6 +66,46 @@ h3 {
     padding: 5px;
     text-align: center;
     opacity: 0.5;
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    align-items: center;
+    margin: 0 auto;
+    width: fit-content;
+}
+.mca_linker_object {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+    margin: 0 auto;
+    width: fit-content;
+}
+.mca_small_title {
+    font-family: Arial, sans-serif;
+    font-style: oblique;
+    font-size: 15px;
+    /* padding: 5px; */
+    text-align: center;
+    display: flex;
+    flex-direction: row;
+    /* gap: 10px; */
+    align-items: center;
+    margin: 0 auto;
+    width: fit-content;
+}
+.mca_small_title_b {
+    font-family: Arial, sans-serif;
+    font-size: 18px;
+    /* padding: 5px; */
+    text-align: center;
+    display: flex;
+    flex-direction: row;
+    /* gap: 10px; */
+    align-items: center;
+    margin: 0 auto;
+    width: fit-content;
 }
 .mca_timestamp {
     position: relative;
@@ -270,4 +314,7 @@ h3 {
 }
 .mca_hidden {
   display: none;
+}
+.mca_padding_a {
+    padding-right: 15px;
 }

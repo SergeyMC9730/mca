@@ -169,7 +169,7 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
                                 break;
                             } else if (rp1 <= ri && ri < rp2) {
                                 cJSON_AddItemToArray(js, cJSON_CreateString(search_buffer));
-                                snprintf(idbuf, 1024, "%s.%s.%s_%ld", V_YEAR, V_MONTH, V_YEAR, address);
+                                snprintf(idbuf, 1024, "%s.%s.%s_%ld", V_YEAR, V_MONTH, V_DAY, address);
                                 cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
                             }
 
@@ -206,7 +206,7 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
     // Append the lookup table as the last element of the main array
     cJSON_AddItemToArray(js, js_address_lookup_table);
 
-    char *json_output = cJSON_Print(js);
+    char *json_output = cJSON_PrintUnformatted(js);
     int r = _mcaWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
 
     // free(json_output);

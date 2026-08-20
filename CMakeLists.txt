@@ -83,6 +83,14 @@ if(UNIX)
         src/web/src/render_chat.c
         src/web/src/post_reader.c
         src/web/src/connection_end.c
+        src/web/src/post_embedgen.c
+        src/web/src/post_api.c
+        src/web/src/uuid.c
+        src/web/src/get_search_status.c
+        src/web/src/post_global_search.c
+        src/web/src/get_embed.c
+        src/web/src/message.c
+        src/web/src/get_logs_context.c
     )
     target_include_directories(mca-web PRIVATE
         src/web/inc

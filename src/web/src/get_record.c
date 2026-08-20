@@ -28,7 +28,8 @@ int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req) 
         int res = _fFsExists(tmp_buffer, 0, 0);
         if (res == 1) {
             char *tmp = strdup(buffer);
-            snprintf(buffer, 1024, "%s%s", tmp, p1[p1i]);
+            int v = atoi(p1[p1i]);
+            snprintf(buffer, 1024, "%s\"%02d\"", tmp, v);
             if (p1i + 1 < p1l) {
                 strlcat(buffer, ",", 1024);
             }

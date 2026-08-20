@@ -28,7 +28,7 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
         if (npage <= 0) npage = 1;
 
         char *buffer = (char *)malloc(1024);
-        snprintf(buffer, 1024, "output/%d/%d/%d/listing.txt", ny, nm, nd);
+        snprintf(buffer, 1024, "output/%02d/%02d/%02d/listing.txt", ny, nm, nd);
         FILE *flisting = fopen(buffer, "r");
 
         if (flisting) {
@@ -49,7 +49,7 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
                     buffer[strlen(buffer) - 1] = 0;
                     cJSON_AddItemToArray(js, cJSON_CreateString(buffer));
                 
-                    snprintf(idbuf, 1024, "%d.%d.%d_%ld", ny, nm, nd, address);
+                    snprintf(idbuf, 1024, "%02d.%02d.%02d_%ld", ny, nm, nd, address);
                     cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
                 }
                 i += 1;
@@ -61,7 +61,7 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
 
             cJSON_AddItemToArray(js, js_address_lookup_table);
 
-            char *json_output = cJSON_Print(js);
+            char *json_output = cJSON_PrintUnformatted(js);
             cJSON_Delete(js);
             return _mcaWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
         } else {

@@ -173,12 +173,12 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
 
         if (time_info != NULL) {
             if (curday.tm_mday != time_info->tm_mday) {
-                printf("%s: statistics for %d/%d/%d (d/m/y): %d messages (usp=%d; dst=%d)\n", path, curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages, (int)usp, (int)dst);
+                printf("%s: statistics for %02d/%02d/%02d (d/m/y): %d messages (usp=%d; dst=%d)\n", path, curday.tm_mday, curday.tm_mon + 1, curday.tm_year - 100, messages, (int)usp, (int)dst);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actors", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d/actors", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
                 // printf("- 2\n");
@@ -188,10 +188,11 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
                     cJSON_AddNumberToObject(cur_instance, "tm_year", curday.tm_year - 100);
                     cJSON_AddNumberToObject(cur_instance, "tm_mon", curday.tm_mon + 1);
                     cJSON_AddNumberToObject(cur_instance, "tm_day", curday.tm_mday);
-                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/meta.json", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                    snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d/meta.json", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                     FILE *fp = fopen(buffer2, "w");
-                    char *meta = cJSON_Print(cur_instance);
+                    char *meta = cJSON_PrintUnformatted(cur_instance);
                     fputs(meta, fp);
+                    fclose(fp);
                     cJSON_free(meta);
                     cJSON_Delete(cur_instance);
                     cur_instance = cJSON_CreateObject();
@@ -202,7 +203,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
                     fclose(cur_chatlog);
                 }
                 // printf("- 4\n");
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/actor_registry.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d/actor_registry.bin", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 FILE *prdata = fopen(buffer2, "wb");
                 char *prdata_buf1 = (char*)malloc(128);
                 for (int i = 0; i < cur_player_entries->len; i++) {
@@ -242,10 +243,10 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
                 messages = 0;
                 curday = *time_info;
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d", __current_dest,  curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d", __current_dest,  curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 _fFsDirectoryCreate(buffer2);
 
-                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%d/%d/%d/listing.txt", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
+                snprintf(buffer2, MCO_MAX_LINE_LENGTH, "%s/%02d/%02d/%02d/listing.txt", __current_dest, curday.tm_year - 100, curday.tm_mon + 1, curday.tm_mday);
                 cur_chatlog = fopen(buffer2, "w");
 
                 // printf("- 6\n");
@@ -332,7 +333,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
         cJSON_AddItemReferenceToObject(old_data, "banned_players", blist);
 
         fp = fopen(database_path, "w");
-        char *meta = cJSON_Print(old_data);
+        char *meta = cJSON_PrintUnformatted(old_data);
         fputs(meta, fp);
         cJSON_free(meta);
         cJSON_Delete(old_data);
@@ -351,7 +352,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
     cJSON_AddItemReferenceToObject(global_object, "banned_players", blist);
 
     fp = fopen(database_path, "w");
-    char *meta = cJSON_Print(global_object);
+    char *meta = cJSON_PrintUnformatted(global_object);
     fputs(meta, fp);
     cJSON_free(meta);
     cJSON_Delete(global_object);

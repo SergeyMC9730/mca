@@ -16,7 +16,6 @@
     <meta name="author" content="dogotrigger">
 </head>
 <html>
-    <link rel="stylesheet" href="mca-ui.css">
     <body>
         <div class="mca_page">
             <h1>MinecraftOnline Chat Archive</h1>
@@ -25,118 +24,159 @@
             <div class="mca_disclaimer"><div id="mca_version" style="display: inline-block"></div> Licensed under BSL 1.0. <a href="https://github.com/SergeyMC9730/mca">See source code</a></div>
             <hr>
             <div class="content" id="content">
-                <b class="mca_title">Welcome to the MCA!</b>
-                <button class="mca_right_side" onclick="mcaSwitchTheme()">Switch Theme</button>
-                <form action="../index-en.html" class="mca_right_side">
-                    <input type="submit" class="mca_right_side" value="Back" />
-                </form> 
-                <form action="index-ru.html" class="mca_right_side">
-                    <input type="submit" class="mca_right_side" value="Russian" />
-                </form>                
-                <br><br>
-                This website is made for browsing through the in-game chatlogs of the server called MinecraftOnline. This project made possible by the IRC bridge which allows storing and viewing Minecraft chatlog without being joined to server.
-                <br><br>
-                <b class="mca_title">Formatting</b>
-                <br>
-                Each message is split into three sections:
-                <ul>
-                    <li class="mca_timestamp">Timestamp</li>
-                    <li class="mca_message_author">Username</li>
-                    <li class="mca_message_content">What happened to USERNAME or what did USERNAME send</li>
-                </ul>
-                <br>
-                <i>Timestamp</i> is displayed as HH:MM:SS, where HH is hours, MM - minutes, and SS are seconds. <b>Timezone on this website is UTC+0.</b>
-                <br>
-                <i>Username</i> is whoever was involed in an action described after second section. MinecraftOnline have role system where a player can be either a <b>standard player</b>, <b style="color: #00dfdf;">moderator</b> or <b style="color: #df0000;">an admin</b>. Color in the username section represents these three roles.
-                <br>
-                <div style="display: contents;">
-                    Last section is the <i>chat message</i> or <i>server event</i>. As of first it might be what certain player typed into in-game chat. If a message <class="mca_event_example">is fully in yellow and italic then this message is a <b>server event</b>.  
-                </div>
-                <br>
-                <br>
-                If the player is <b>banned</b> then their messages are displayed differently.
-                <br>
-                <div class="mca_message_banned" title="Banned for: being just an example">
-                    <div class="mca_timestamp">01:02:03</div>
-                    <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
-                    <div class="mca_message_author">Steve</div>
-                    <div class="mca_message_content_banned">Their messages are highlighted and crossed out. You can hover on such chat message to see <b>why they were been banned</b>.</div>
-                    <div class="mca_message_perm">(Permanently banned)</div>
-                </div>
-                <br><br>
-                <b class="mca_title">How to use</b>
-                <br>
-                This website allows searching through logs of SPECIFIC DAYS or logs of SPECIFIC PLAYERS. Use buttons on the left to search using first variant and buttons on the right to search using second variant.
+                <div id="mca-description">
+                    <b class="mca_title">Welcome to the MCA!</b>
+                    <button class="mca_right_side" onclick="mcaSwitchTheme()">Switch Theme</button>
+                    <form action="../index-en.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Back" />
+                    </form> 
+                    <form action="index-ru.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Russian" />
+                    </form>                
+                    <br><br>
+                    This website is made for browsing through the in-game chatlogs of the server called MinecraftOnline. This project made possible by the IRC bridge which allows storing and viewing Minecraft chatlog without being joined to server.
+                    <br><br>
+                    <b class="mca_title">Formatting</b>
+                    <br>
+                    Each message is split into three sections:
+                    <ul>
+                        <li class="mca_timestamp">Timestamp</li>
+                        <li class="mca_message_author">Username</li>
+                        <li class="mca_message_content">What happened to USERNAME or what did USERNAME send</li>
+                    </ul>
+                    <br>
+                    <i>Timestamp</i> is displayed as HH:MM:SS, where HH is hours, MM - minutes, and SS are seconds. <b>Timezone on this website is UTC+0.</b>
+                    <br>
+                    <i>Username</i> is whoever was involed in an action described after second section. MinecraftOnline have role system where a player can be either a <b>standard player</b>, <b style="color: #00dfdf;">moderator</b> or <b style="color: #df0000;">an admin</b>. Color in the username section represents these three roles.
+                    <br>
+                    <div style="display: contents;">
+                        Last section is the <i>chat message</i> or <i>server event</i>. As of first it might be what certain player typed into in-game chat. If a message <class="mca_event_example">is fully in yellow and italic then this message is a <b>server event</b>.  
+                    </div>
+                    <br>
+                    <br>
+                    If the player is <b>banned</b> then their messages are displayed differently.
+                    <br>
+                    <div class="mca_message_banned" title="Banned for: being just an example">
+                        <div class="mca_timestamp">01:02:03</div>
+                        <img src="https://mineskin.eu/helm/Steve" class="mca_player_head">
+                        <div class="mca_message_author">Steve</div>
+                        <div class="mca_message_content_banned">Their messages are highlighted and crossed out. You can hover on such chat message to see <b>why they were been banned</b>.</div>
+                        <div class="mca_message_perm">(Permanently banned)</div>
+                    </div>
+                    <br><br>
+                    <b class="mca_title">How to use</b>
+                    <br>
+                    This website allows searching through logs of SPECIFIC DAYS or logs of SPECIFIC PLAYERS. Use buttons on the left to search using first variant and buttons on the center to search using second variant.
+                    <br>
+                    <br>
+                    You can do several ACTIONS over messages. They are usually placed on the right. To enable ACITONS, select any messages by clicking or tapping on them. Website can make show only selected messages if you will or create a shortcut link to share between people. If you need a context for a message, click on it and press "Show Full Log" to show chat history with that message. 
                 <hr>
-                <div id="date_selector_placeholder" class="date_selector_placeholder">
-                    <i>loading... please, wait...</i>
+                    
                 </div>
-                <table class="mca_multiple_dates_container mca_top_container">
-                    <thead>
-                        <tr>
-                            <th scope="col">
-                                <div>
-                                    <div id="date_selector_y" class="date_selector">
-                                    <div class="csmall">Year</div>
-                                    </div>
-                                    <div id="date_selector_m" class="date_selector">
-                                        <div class="csmall">Month</div>
-                                    </div>
-                                    <div id="date_selector_d" class="date_selector">
-                                        <div class="csmall">Day</div>
-                                </div>
-                                <br>
-                                <div style="transform: scale(1.125);">
-                                    <button onclick="mcaSearchByDate()">Search</button>
-                                </div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_vertical_line"></div>
-                            </th>
-                            <th scope="col">
-                                <div style="transform: scale(1.125);">
-                                    <div class="csmall">Nickname:</div>
-                                    <input id="mca_username_input">
-                                    <div style="display: none;">
-                                        <input type="checkbox" id="nick-begin" unchecked/>
-                                        <label class="csmall">Search by nick beginning</label>
-                                    </div>
-                                    <div style="display: none;">
-                                        <input type="checkbox" id="nick-case-ins" checked/>
-                                        <label class="csmall">Case-sensentive</label>
-                                    </div>
+                <div id="mca-embed-mode-buttons" hidden>
+                    <button class="mca_right_side" onclick="mcaSwitchTheme()">Switch Theme</button>
+                    <form action="../index-en.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Back" />
+                    </form> 
+                    <form action="index-ru.html" class="mca_right_side">
+                        <input type="submit" class="mca_right_side" value="Russian" />
+                    </form>
+                </div>
+                <div id="date_selector_placeholder" class="date_selector_placeholder">
+                    <i id="date_selector_placeholder_text">Loading... Please, wait...</i>
+                </div>
+                <div class="mca_top_container" style="align-items: center; display: grid">
+                    <table id="mca-controller" class="mca_multiple_dates_container">
+                        <thead>
+                            <tr>
+                                <th scope="col" id="mca-controller-date-1">
                                     <div>
-                                        <br>
-                                        <label class="csmall">Sort by:</label>
-                                        <select name="mca_search_sorter" id="mca_search_sorter">
-                                            <option value="oldest">oldest -> newest</option>
-                                            <option value="newest">newest -> oldest</option>
-                                            <option value="newest-rev">last day -> previous day</option>
-                                        </select>
+                                        <div id="date_selector_y" class="date_selector">
+                                        <div class="csmall">Year</div>
+                                        </div>
+                                        <div id="date_selector_m" class="date_selector">
+                                            <div class="csmall">Month</div>
+                                        </div>
+                                        <div id="date_selector_d" class="date_selector">
+                                            <div class="csmall">Day</div>
                                     </div>
                                     <br>
-                                    <button onclick="mcaSearchByUsername()">Search</button>
-                                </div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_vertical_line"></div>
-                            </th>
-                            <th scope="col">
-                                <div class="mca_logo_small">Actions</div>
-                                <br>
-                                <div style="transform: scale(1.125);">
-                                    <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Show Selected Only</button>
-                                </div>
-                                <div class="mca_error_desc" id="mca-screenshot-label">You need to select messages first.</div>
-                            </th>
-                        </tr>
-                    </thead>
-                </table>
-                <hr>
+                                    <div style="transform: scale(1.125);">
+                                        <button onclick="mcaSearchByDate()">Search</button>
+                                    </div>
+                                </th>
+                                <th scope="col" id="mca-controller-date-2">
+                                    <div class="mca_vertical_line"></div>
+                                </th>
+                                <th scope="col" id="mca-controller-user-1">
+                                    <div style="transform: scale(1.125);">
+                                        <div class="csmall">Nickname:</div>
+                                        <input id="mca_username_input">
+                                        <div style="display: none;">
+                                            <input type="checkbox" id="nick-begin" unchecked/>
+                                            <label class="csmall">Search by nick beginning</label>
+                                        </div>
+                                        <div style="display: none;">
+                                            <input type="checkbox" id="nick-case-ins" checked/>
+                                            <label class="csmall">Case-sensentive</label>
+                                        </div>
+                                        <div>
+                                            <br>
+                                            <label class="csmall">Sort by:</label>
+                                            <select name="mca_search_sorter" id="mca_search_sorter">
+                                                <option value="oldest">oldest -> newest</option>
+                                                <option value="newest">newest -> oldest</option>
+                                                <option value="newest-rev">last day -> previous day</option>
+                                            </select>
+                                        </div>
+                                        <br>
+                                        <button onclick="mcaSearchByUsername()">Search</button>
+                                    </div>
+                                </th>
+                                <th scope="col" id="mca-controller-user-2">
+                                    <div class="mca_vertical_line"></div>
+                                </th>
+                                <th scope="col">
+                                    <div class="mca_logo_small">Actions</div>
+                                    <br>
+                                    <div style="transform: scale(1.125);">
+                                        <button onclick="mcaPerformFiltering()" disabled id="mca-screenshot-btn">Show Selected Only</button>
+                                        <br>
+                                        <button onclick="mcaPerformLinking()" disabled id="mca-link-btn">Make a Link</button>
+                                        <button onclick="mcaPerformContextVisibility()" disabled id="mca-sfl-btn">Show Full Log</button>
+                                    </div>
+                                    <br id="mca-actions-br">
+                                    <div class="mca_error_desc" id="mca-screenshot-label">You need to select messages first.</div>
+                                </th>
+                            </tr>
+                        </thead>
+                    </table>
+                    <hr id="mca-controller-hr" style="width: 100%">
+                    <div id="mca-linker" class="mca_linker_object" hidden>
+                        <div id="mca-linker-label" class="mca_small_title">
+                            Link to selected messages:
+                        </div>
+                        <br>
+                        <div id="mca-linker-link" class="mca_small_title_b">
+                            link
+                        </div>
+                        <div class="mca_small_title" style="gap: 15px">
+                            <button style="transform: scale(1.25); gap: 15px; display: grid;" onclick="mcaCopyLink()" id="mca-copy-link-btn">Copy</button>
+                            <button style="transform: scale(1.25);" onclick="mcaCloseLinker()" id="mca-copy-link-btn">Close</button>
+                        </div>
+                    </div>
+                    <hr id="mca-linker-hr" style="width: 100%" hidden>
+                </div>
                 <div id="messages"></div>
-                <button class="mca_big_button" onclick="mcaNextPage()">Get Next Messages</button>
+                <button id="mca-next-page-btn" class="mca_big_button" onclick="mcaNextPage()">Get Next Messages</button>
             </div>
         </div>
     </body>
-    <script type="module" src="mca-logic-preloader-en.js"></script>
+    <script src="mca-extra.js"></script>
+    <script src="mca-translation.js"></script>
+    <script src="mca-logic.js"></script>
+    <script>
+        mcaInit("en");
+    </script>
+    <link rel="stylesheet" href="mca-ui.css">
 </html>

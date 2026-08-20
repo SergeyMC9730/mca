@@ -6,8 +6,6 @@
 
 "use strict";
 
-import { sprintf } from "./mca-extra.js";
-
 let MCA_LANGUAGE = "en";
 const MCA_VALID_LANGS = ["en", "ru"]
 
@@ -184,7 +182,7 @@ const MCA_LOOKUP = {
     },
     "mca.screenshot.chk1": {
         "en": "You need to select messages first.",
-        "ru": "Для отфильтрации лишнего выберите нужные сообщения."
+        "ru": "Для начала работы выберите нужные сообщения."
     },
     "mca.filter.only": {
         "en": "Show Selected Only",
@@ -193,10 +191,78 @@ const MCA_LOOKUP = {
     "mca.filter.all": {
         "en": "Show All Messages",
         "ru": "Показать все сообщения"
+    },
+    "mca.copy.default": {
+        "en": "Copy",
+        "ru": "Скопировать"
+    },
+    "mca.copy.wiki": {
+        "en": "Copy For Wiki",
+        "ru": "Скопировать для вики"
+    },
+    "mca.copy.success": {
+        "en": "Done!",
+        "ru": "Скопировано!"
+    },
+    "mca.link.1": {
+        "en": "Body is not provided",
+        "ru": "Данные POST не были получены"
+    },
+    "mca.link.2": {
+        "en": "Body is not a JSON array",
+        "ru": "Полученные данные не являются массивом JSON"
+    },
+    "mca.link.3": {
+        "en": "Element of the array is not a string",
+        "ru": "Один из элементов массива не является строкой"
+    },
+    "mca.link.4": {
+        "en": "Amount of elements exceed 500",
+        "ru": "Количество элементов в массиве превышает 500"
+    },
+    "mca.link.5": {
+        "en": "Unable to save data",
+        "ru": "Не удалось сохранить данные"
+    },
+    "mca.link.6": {
+        "en": "Unable to open file",
+        "ru": "Не удалось открыть файл на запись"
+    },
+    "mca.link.unk": {
+        "en": "Unknown error",
+        "ru": "Случилась ошибка с неизвестной причиной"
+    },
+    "mca.link.done": {
+        "en": "Link to selected messages:",
+        "ru": "Ссылка на выделенные сообщения:"
+    },
+    "mca.link.done.outdated": {
+        "en": "(outdated) Link to selected messages:",
+        "ru": "(устаревшая) Ссылка на выделенные сообщения:"
+    },
+    "mca.link.copy": {
+        "en": "Copy Link",
+        "ru": "Скопировать"
+    },
+    "mca.link.read.1": {
+        "en": "Link doesn't exist",
+        "ru": "Запрашиваемая ссылка не существует"
+    },
+    "mca.link.error": {
+        "en": "Error: ",
+        "ru": "Ошибка: "
+    },
+    "mca.search.context": {
+        "en": "Searching for page with this message...",
+        "ru": "Поиск страницы с этим сообщением..."
+    },
+    "mca.search.context.not-found": {
+        "en": "Not found",
+        "ru": "Не найдено"
     }
 }
 
-export function mcaTrSelectLanguage(lang = "") {
+function mcaTrSelectLanguage(lang = "") {
     lang = lang.toLocaleLowerCase();
 
     if (!MCA_VALID_LANGS.includes(lang)) {
@@ -208,7 +274,7 @@ export function mcaTrSelectLanguage(lang = "") {
     return true;
 }
 
-export function mcaTrGet(str = "", ...args) {
+function mcaTrGet(str = "", ...args) {
     if (!mcaTrSelectLanguage(MCA_LANGUAGE)) return str;
     if (
         !Object.keys(MCA_LOOKUP).includes(str)
@@ -223,7 +289,7 @@ export function mcaTrGet(str = "", ...args) {
     }
     return s;
 }
-export function mcaTrGetExt(lang = "", str = "", ...args) {
+function mcaTrGetExt(lang = "", str = "", ...args) {
     if (
         !Object.keys(MCA_LOOKUP).includes(str)
         ||
@@ -238,10 +304,15 @@ export function mcaTrGetExt(lang = "", str = "", ...args) {
     return s;
 }
 
-export function mcaTrGetEntries() {
+function mcaTrGetEntries() {
     return Object.keys(MCA_LOOKUP);
 }
+
+function mcaTrGetLanguage() {
+    return MCA_LANGUAGE;
+} 
 
 window.mcaTrGet = mcaTrGet;
 window.mcaTrGetExt = mcaTrGetExt;
 window.mcaTrGetEntries = mcaTrGetEntries;
+window.mcaTrGetLanguage = mcaTrGetLanguage;
