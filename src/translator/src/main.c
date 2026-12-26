@@ -364,7 +364,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
     return 0;
 }
 
-int process_logmap(const char *path) {
+int process_logmap(const char *path, const char *output_override) {
     FILE *fp = fopen(path, "r");
     if (fp == NULL) {
         printf("cannot open \"%s\"\n", path);
@@ -404,7 +404,13 @@ int process_logmap(const char *path) {
             return 1;
         }
     }
-    printf("log map: destination: %s\n", destination);
+    if (!destination || !*destination) {
+        printf("log map: invalid format. root.destination should be a non-empty string\n");
+        cJSON_Delete(map);
+        return 1;
+    }
+    const char *effective_destination = output_override ? output_override : destination;
+    printf("log map: destination: %s\n", effective_destination);
 
     if (!cJSON_HasObjectItem(map, "mapping")) {
         printf("log map: no mappings available\n");
@@ -524,7 +530,7 @@ int process_logmap(const char *path) {
 
         printf("log map: root.mapping[%zu]: %s %s %d %d\n", i, file, format, timezone, (int)use_dst);
         
-        __current_dest = (destination) ? destination : "output";
+        __current_dest = (char *)effective_destination;
         if (process_logfile(file, format, timezone, periods, periods_sz, use_dst) == 1) {
             printf("log map: root.mapping[%zu]: failed\n", i);
             cJSON_Delete(map);
@@ -541,30 +547,267 @@ int process_logmap(const char *path) {
     return 0;
 }
 
+static void usage(FILE *out) {
+    fprintf(out,
+        "usage: mca-translator [OPTIONS] LOGFILE FORMAT [TIMEZONE [OUTPUT_DIR]]\n"
+        "       mca-translator [OPTIONS] LOG_MAP [OUTPUT_DIR]\n"
+        "\n"
+        "Converts an IRC log into the day-partitioned archive. FORMAT is one of weechat,\n"
+        "irssi, znc, or znc-b. TIMEZONE is the source timezone offset in hours\n"
+        "(-24..24, default 0). OUTPUT_DIR defaults to ./output.\n"
+        "\n"
+        "LOG_MAP is a JSON mapping file; its destination can be overridden by OUTPUT_DIR.\n"
+        "\n"
+        "Options:\n"
+        "  -o, --output DIR   archive output directory (alternative to OUTPUT_DIR)\n"
+        "  -t, --timezone H   source timezone offset in hours\n"
+        "  -d, --dst          apply the IRC daylight-saving adjustment\n"
+        "  -m, --map FILE     import from a JSON mapping file\n"
+        "  -h, --help         show this help\n");
+}
+
+static int parse_int(const char *text, long min, long max, long *out) {
+    char *end = NULL;
+    errno = 0;
+    long value = strtol(text, &end, 10);
+    if (errno || end == text || *end || value < min || value > max) return -1;
+    *out = value;
+    return 0;
+}
+
+static int has_json_suffix(const char *path) {
+    size_t len = strlen(path);
+    return len >= 5 && strcmp(path + len - 5, ".json") == 0;
+}
+
+static int is_map_path(const char *path) {
+    return has_json_suffix(path) ||
+        (strstr(path, "log_map") && strstr(path, ".json"));
+}
+
+static int valid_format(const char *format) {
+    return !strcmp(format, "weechat") || !strcmp(format, "irssi") ||
+        !strcmp(format, "znc") || !strcmp(format, "znc-b");
+}
+
+static int check_output_dir(const char *output) {
+    if (!output || !*output) {
+        fprintf(stderr, "output directory must not be empty\n");
+        return -1;
+    }
+    /* Longest archive path adds "/YY/MM/DD/listing.txt" (21 bytes plus NUL). */
+    if (strlen(output) >= MCO_MAX_LINE_LENGTH - 21) {
+        fprintf(stderr, "output directory path is too long\n");
+        return -1;
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
-    int timezone_offset = 0;
+    const char *map_path = NULL;
+    const char *logfile = NULL;
+    const char *format = NULL;
+    const char *timezone_text = NULL;
+    const char *output = NULL;
+    const char *positionals[5];
+    int npositionals = 0;
+    int end_options = 0;
+    int timezone_option = 0;
+    int dst = 0;
 
     if (argc < 2) {
-        printf("source is not specified\n");
-        return 1;
-    }
-    if (argc < 3) {
-        if (strstr(argv[1], "log_map") && strstr(argv[1], ".json")) {
-            printf("seems, that log mapping was provided. trying to parse it\n");
-            return process_logmap(argv[1]);
-        } else {
-            printf("source provider is not specified\n");
-            return 1;
-        }
-    }
-    if (argc < 4) {
-        printf("timezone offset is not specified; guessing it is '0' (0 hours from GMT)\n");
-    } else {
-        timezone_offset = atoi(argv[3]);
-        char p = '+';
-        if (timezone_offset < 0) p = '\0';
-        printf("timezone: GMT%c%d\n", p, timezone_offset);
+        usage(stderr);
+        return 2;
     }
 
-    return process_logfile(argv[1], argv[2], timezone_offset, NULL, 0, 0);
+    for (int i = 1; i < argc; ++i) {
+        const char *arg = argv[i];
+        if (!end_options && !strcmp(arg, "--")) {
+            end_options = 1;
+            continue;
+        }
+        if (!end_options && arg[0] == '-' && arg[1] != '\0' &&
+                !(arg[1] >= '0' && arg[1] <= '9')) {
+            if (!strcmp(arg, "--help") || !strcmp(arg, "-h")) {
+                usage(stdout);
+                return 0;
+            }
+            if (!strcmp(arg, "--dst") || !strcmp(arg, "-d")) {
+                dst = 1;
+                continue;
+            }
+            if (!strcmp(arg, "--output") || !strcmp(arg, "-o")) {
+                if (i + 1 >= argc) {
+                    fprintf(stderr, "%s requires a directory\n", arg);
+                    usage(stderr);
+                    return 2;
+                }
+                if (output) {
+                    fprintf(stderr, "output directory specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                output = argv[++i];
+                continue;
+            }
+            if (!strncmp(arg, "--output=", 9)) {
+                if (output) {
+                    fprintf(stderr, "output directory specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                output = arg + 9;
+                continue;
+            }
+            if (!strcmp(arg, "--timezone") || !strcmp(arg, "-t")) {
+                if (i + 1 >= argc) {
+                    fprintf(stderr, "%s requires an integer\n", arg);
+                    usage(stderr);
+                    return 2;
+                }
+                if (timezone_option) {
+                    fprintf(stderr, "timezone specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                timezone_text = argv[++i];
+                timezone_option = 1;
+                continue;
+            }
+            if (!strncmp(arg, "--timezone=", 11)) {
+                if (timezone_option) {
+                    fprintf(stderr, "timezone specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                timezone_text = arg + 11;
+                timezone_option = 1;
+                continue;
+            }
+            if (!strcmp(arg, "--map") || !strcmp(arg, "-m")) {
+                if (i + 1 >= argc) {
+                    fprintf(stderr, "%s requires a file\n", arg);
+                    usage(stderr);
+                    return 2;
+                }
+                if (map_path) {
+                    fprintf(stderr, "log map specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                map_path = argv[++i];
+                continue;
+            }
+            if (!strncmp(arg, "--map=", 6)) {
+                if (map_path) {
+                    fprintf(stderr, "log map specified more than once\n");
+                    usage(stderr);
+                    return 2;
+                }
+                map_path = arg + 6;
+                continue;
+            }
+            fprintf(stderr, "unknown option: %s\n", arg);
+            usage(stderr);
+            return 2;
+        }
+        if (npositionals >= (int)(sizeof(positionals) / sizeof(positionals[0]))) {
+            fprintf(stderr, "too many arguments\n");
+            usage(stderr);
+            return 2;
+        }
+        positionals[npositionals++] = arg;
+    }
+
+    if (!map_path && npositionals > 0 && is_map_path(positionals[0])) {
+        map_path = positionals[0];
+        if (npositionals > 2) {
+            fprintf(stderr, "too many arguments for log map\n");
+            usage(stderr);
+            return 2;
+        }
+        if (npositionals == 2) {
+            if (output) {
+                fprintf(stderr, "output directory specified more than once\n");
+                usage(stderr);
+                return 2;
+            }
+            output = positionals[1];
+        }
+    } else if (map_path) {
+        if (npositionals > 1) {
+            fprintf(stderr, "too many arguments for log map\n");
+            usage(stderr);
+            return 2;
+        }
+        if (npositionals == 1) {
+            if (output) {
+                fprintf(stderr, "output directory specified more than once\n");
+                usage(stderr);
+                return 2;
+            }
+            output = positionals[0];
+        }
+    }
+
+    if (map_path) {
+        if (!map_path || !*map_path) {
+            fprintf(stderr, "log map file must not be empty\n");
+            usage(stderr);
+            return 2;
+        }
+        if (timezone_text || dst) {
+            fprintf(stderr, "timezone and dst options are only valid for a single logfile\n");
+            usage(stderr);
+            return 2;
+        }
+        if (output && check_output_dir(output) != 0) return 2;
+        return process_logmap(map_path, output);
+    }
+
+    if (npositionals < 2) {
+        fprintf(stderr, "logfile and format are required\n");
+        usage(stderr);
+        return 2;
+    }
+    if (npositionals > 4) {
+        fprintf(stderr, "too many arguments\n");
+        usage(stderr);
+        return 2;
+    }
+    logfile = positionals[0];
+    format = positionals[1];
+    if (npositionals >= 3) {
+        if (timezone_option) {
+            fprintf(stderr, "timezone specified more than once\n");
+            usage(stderr);
+            return 2;
+        }
+        timezone_text = positionals[2];
+    }
+    if (npositionals == 4) {
+        if (output) {
+            fprintf(stderr, "output directory specified more than once\n");
+            usage(stderr);
+            return 2;
+        }
+        output = positionals[3];
+    }
+    if (!valid_format(format)) {
+        fprintf(stderr, "unknown format: %s (expected weechat, irssi, znc, or znc-b)\n", format);
+        usage(stderr);
+        return 2;
+    }
+    if (output && check_output_dir(output) != 0) return 2;
+    long timezone_offset = 0;
+    if (timezone_text && parse_int(timezone_text, -24, 24, &timezone_offset) != 0) {
+        fprintf(stderr, "invalid timezone: %s (expected integer -24..24)\n", timezone_text);
+        usage(stderr);
+        return 2;
+    }
+
+    printf("timezone: GMT%c%ld\n", timezone_offset < 0 ? '-' : '+',
+        timezone_offset < 0 ? -timezone_offset : timezone_offset);
+    if (output) __current_dest = (char *)output;
+    return process_logfile(logfile, format, (int)timezone_offset, NULL, 0, dst);
 }

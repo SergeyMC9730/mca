@@ -66,13 +66,26 @@ Import one logfile:
 
 ```sh
 build/mca-translator chat.log weechat 0
+build/mca-translator chat.log weechat 0 /path/to/archive
+build/mca-translator --output /path/to/archive --timezone 0 chat.log weechat
 ```
 
-Arguments are logfile, format (`weechat`, `irssi`, `znc`, `znc-b`), and source timezone offset in hours. The supporting IRC prefix in the log must match what the parser expects. A map file can import multiple sources, ranges, timezones, and destinations; see `log_map_example.json`:
+Arguments are logfile, format (`weechat`, `irssi`, `znc`, `znc-b`), optional source
+timezone offset in hours (`-24..24`, default `0`), and optional output directory
+(default `output`). The supporting IRC prefix in the log must match what the parser
+expects. Options include `-o/--output DIR`, `-t/--timezone HOURS`, `--dst`, and
+`-h/--help`.
+
+A map file can import multiple sources, ranges, timezones, and destinations; see
+`log_map_example.json`:
 
 ```sh
 build/mca-translator log_map.json
+build/mca-translator log_map.json /path/to/archive
+build/mca-translator --map log_map.json --output /path/to/archive
 ```
+
+A trailing output directory or `--output` overrides the map file's `destination`.
 
 The translator records the next unread byte position for each source in `output/database.json` under `logfiles`.
 

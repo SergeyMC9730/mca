@@ -156,6 +156,8 @@ if(BUILD_TESTING)
         endif()
         add_test(NAME translator-rollover COMMAND ${Python3_EXECUTABLE} -I
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/translator_rollover.py $<TARGET_FILE_DIR:mca-translator>)
+        add_test(NAME translator-cli COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/translator_cli.py $<TARGET_FILE_DIR:mca-translator>)
         add_test(NAME archive-http COMMAND ${Python3_EXECUTABLE} -I
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_http.py $<TARGET_FILE_DIR:mca-web>)
         add_test(NAME realtime COMMAND ${Python3_EXECUTABLE} -I
