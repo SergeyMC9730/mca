@@ -1,111 +1,41 @@
-
-//          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-
-#include "fightable/string.h"
-#include <ctype.h>
-#include <fightable/filesystem.h>
 #include <mcoc/web.h>
-#include <microhttpd.h>
+#include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
-#include <string.h>
+#include <stdlib.h>
 
-
-char *_mcaGetMessage(const char *message_id) {
-    rsb_array__pchar *r1 = _fSplitString(message_id, '_');
-    rsb_array__pchar *r2 = _fSplitString(r1->objects[0], '.');
-
-    int date[3] = {
-        atoi(r2->objects[0]),
-        atoi(r2->objects[1]),
-        atoi(r2->objects[2]),
-    };
-    unsigned int msg_ptr = atoi(r1->objects[1]);
-
-    _fCleanupSplittedString(r1);
-    _fCleanupSplittedString(r2);
-
-    char *path = (char *)malloc(256);
-    snprintf(path, 256, "output/%02d/%02d/%02d/listing.txt", date[0], date[1], date[2]);
-    // printf("msg_ptr=%d; path=%s\n", msg_ptr, path);
-
-    FILE *fp = fopen(path, "r");
-    if (!fp) {
-        printf("ERROR: cannot open %s\n", path);
-
-        free(path);
-        return NULL;
+int mca_parse_id(const char *id, int date[3], uint64_t *off) {
+    const char *p=id;
+    for (unsigned i=0; i<4; ++i) {
+        uint64_t v=0, max=i==3 ? INT64_MAX : INT_MAX;
+        if (!p || *p<'0' || *p>'9') return 0;
+        do {
+            unsigned digit=*p++-'0';
+            if (v>(max-digit)/10) return 0;
+            v=v*10+digit;
+        } while (*p>='0' && *p<='9');
+        if (i==3) { *off=v; return !*p; }
+        if (*p++!=(i==2 ? '_' : '.')) return 0;
+        date[i]=(int)v;
     }
-
-    char *msgbuf = (char *)malloc(1024);
-
-    fseek(fp, msg_ptr, SEEK_SET);
-    fgets(msgbuf, 1024, fp);
-    msgbuf[strlen(msgbuf) - 1] = 0;
-
-    free(path);
+    return 0;
+}
+unsigned char _mcaMessageIdCorrect(const char *id) {
+    int date[3]; uint64_t off;
+    return mca_parse_id(id,date,&off);
+}
+char *_mcaGetMessage(const char *id) {
+    int date[3]; uint64_t off;
+    if (!mca_parse_id(id,date,&off)) return NULL;
+    char path[128];
+    snprintf(path,sizeof(path),"output/%02d/%02d/%02d/listing.txt",date[0],date[1],date[2]);
+    FILE *fp=fopen(path,"rb");
+    if (!fp) return NULL;
+    char *line=NULL; size_t cap=0; ssize_t n=-1;
+    if (!off || (!fseeko(fp,(off_t)(off-1),SEEK_SET) && fgetc(fp)=='\n')) n=getline(&line,&cap,fp);
     fclose(fp);
-
-    if ((msgbuf[0] == 'S' || msgbuf[0] == 'E') && msgbuf[1] == ' ') {
-        // printf("got %s\n", msgbuf);
-        return msgbuf;
-    }
-
-    free(msgbuf);
-    return NULL;
-}
-
-unsigned char _mcaMessageIdCorrectB(const char *target) {
-    size_t target_sz = strlen(target);
-
-    unsigned char not_valid = 0;
-
-    for (unsigned int j = 0; j < target_sz; j++) {
-        if (!isdigit(target[j])) {
-            return 0;
-        }
-    }
-
-    return 1;
-}
-
-unsigned char _mcaMessageIdCorrect(const char *message_id) {
-    if (!message_id) return 0;
-
-    rsb_array__pchar *r1 = _fSplitString(message_id, '_');
-    if (!r1 || r1->len != 2) {
-        if (r1) _fCleanupSplittedString(r1);
-        return 0;
-    }
-
-    rsb_array__pchar *r2 = _fSplitString(r1->objects[0], '.');
-    if (!r2 || r2->len != 3) {
-        _fCleanupSplittedString(r1);
-        if (r2) {
-            _fCleanupSplittedString(r2);
-        }
-        return 0;
-    }
-    
-    for (unsigned char i = 0; i < 3; i++) {
-        char *target = r2->objects[i];
-
-        if (!_mcaMessageIdCorrectB(target)) {
-            _fCleanupSplittedString(r1);
-            _fCleanupSplittedString(r2);
-            return 0;
-        }
-    }
-
-    if (!_mcaMessageIdCorrectB(r1->objects[1])) {
-        _fCleanupSplittedString(r1);
-        _fCleanupSplittedString(r2);
-        return 0;
-    }
-
-    _fCleanupSplittedString(r1);
-    _fCleanupSplittedString(r2);
-    return 1;
+    if (n<2 || (line[0]!='S' && line[0]!='E') || line[1]!=' ') { free(line); return NULL; }
+    if (line[n-1]=='\n') line[n-1]='\0';
+    return line;
 }

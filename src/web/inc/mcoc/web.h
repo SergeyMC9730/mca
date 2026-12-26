@@ -58,6 +58,7 @@ int _mcaProcessApiGetLogsContext(struct MHD_Connection *connection, const char *
 int _mcaProcessApiReq(struct MHD_Connection *connection, const char *req, const char *method);
 int _mcaProcessApiPost(struct MHD_Connection *connection, const char *req, struct mca_post_context *ctx);
 
+int mca_parse_id(const char *id, int date[3], uint64_t *off);
 char *_mcaGetMessage(const char *message_id);
 unsigned char _mcaMessageIdCorrect(const char *message_id);
 

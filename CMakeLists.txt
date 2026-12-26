@@ -15,9 +15,19 @@ set(BUILD_SHARED_LIBS OFF)
 set(ENABLE_CJSON_UNINSTALL OFF)
 set(ENABLE_CJSON_TEST OFF)
 set(ENABLE_TARGET_EXPORT OFF)
-add_subdirectory(ext/cJSON)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ext/cJSON/CMakeLists.txt")
+    add_subdirectory(ext/cJSON)
+    set(MCA_CJSON_TARGET cjson)
+    set(MCA_CJSON_INCLUDE ext/cJSON)
+else()
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(SYSTEM_CJSON REQUIRED IMPORTED_TARGET libcjson)
+    set(MCA_CJSON_TARGET PkgConfig::SYSTEM_CJSON)
+endif()
 
 add_library(fshared STATIC
+    src/shared/src/actor_registry.c
+    src/shared/src/day_index.c
     src/shared/src/string.c
     src/shared/src/fs_file.c
     src/shared/src/fs_directory.c
@@ -32,6 +42,21 @@ add_library(fshared STATIC
 target_include_directories(fshared PRIVATE
     src/shared/inc
 )
+
+option(MCA_PLAYER_INDEX "Build SQLite archive-wide player index support" ON)
+if(MCA_PLAYER_INDEX)
+    find_package(SQLite3 3.24 REQUIRED)
+    target_sources(fshared PRIVATE src/shared/src/player_index.c)
+    target_compile_definitions(fshared PRIVATE MCA_WITH_PLAYER_INDEX)
+    if(TARGET SQLite3::SQLite3)
+        set(MCA_SQLITE_TARGET SQLite3::SQLite3)
+    else()
+        set(MCA_SQLITE_TARGET SQLite::SQLite3)
+    endif()
+    target_link_libraries(fshared PRIVATE ${MCA_SQLITE_TARGET})
+    add_executable(mca-index-players src/index-players/main.c)
+    target_link_libraries(mca-index-players PRIVATE ${MCA_SQLITE_TARGET})
+endif()
 
 if (FIGHTABLE_COMPILER STREQUAL "Clang" AND WIN32)
     set(ENABLE_CUSTOM_COMPILER_FLAGS OFF)
@@ -53,23 +78,22 @@ if(UNIX)
         src/translator/src/znc_specific.c
         src/translator/src/znc-b_specific.c
     )
-    add_compile_definitions(TARGET_UNIX)
+    add_compile_definitions(TARGET_UNIX _FILE_OFFSET_BITS=64)
+    add_executable(mca-index-day src/index-day/main.c)
+    target_include_directories(mca-index-day PRIVATE src/shared/inc)
+    target_link_libraries(mca-index-day fshared)
     target_include_directories(mca-translator PRIVATE
         src/translator/inc
         src/shared/inc
-        ext/cJSON
+        ${MCA_CJSON_INCLUDE}
     )
-    target_link_libraries(mca-translator fshared cjson)
+    target_link_libraries(mca-translator fshared ${MCA_CJSON_TARGET})
 
     add_executable(mca-search
         src/search/src/main.c
     )
-    target_include_directories(mca-search PRIVATE
-        src/search/inc
-        src/shared/inc
-        ext/cJSON
-    )
-    target_link_libraries(mca-search fshared cjson)
+    target_include_directories(mca-search PRIVATE src/shared/inc)
+    target_link_libraries(mca-search fshared)
 
     add_executable(mca-web
         src/web/src/main.c
@@ -95,15 +119,34 @@ if(UNIX)
     target_include_directories(mca-web PRIVATE
         src/web/inc
         src/shared/inc
-        ext/cJSON
+        ${MCA_CJSON_INCLUDE}
     )
-    target_link_libraries(mca-web fshared cjson microhttpd)
+    target_link_libraries(mca-web fshared ${MCA_CJSON_TARGET} microhttpd)
 else()
     message(STATUS "Compiling for unknown platform")
     set(FIGHTABLE_TARGET Unknown platform)
     add_compile_definitions(TARGET_UNKNOWN_PLATFORM)
 
     message(FATAL_ERROR "MCA does not support targets beyond Unix")
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(mca-test-day-index tests/day_index.c)
+    target_include_directories(mca-test-day-index PRIVATE src/shared/inc)
+    target_link_libraries(mca-test-day-index fshared)
+    add_test(NAME day-index COMMAND mca-test-day-index)
+    find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
+    if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
+        if(MCA_PLAYER_INDEX)
+            add_test(NAME player-index COMMAND ${Python3_EXECUTABLE} -I
+                ${CMAKE_CURRENT_SOURCE_DIR}/tests/player_index.py $<TARGET_FILE_DIR:mca-index-players>)
+        endif()
+        add_test(NAME translator-rollover COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/translator_rollover.py $<TARGET_FILE_DIR:mca-translator>)
+        add_test(NAME archive-http COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_http.py $<TARGET_FILE_DIR:mca-web>)
+    endif()
 endif()
 
 include (TestBigEndian)

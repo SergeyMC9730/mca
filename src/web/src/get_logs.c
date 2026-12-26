@@ -1,13 +1,9 @@
-
-//          Sergei Baigerov 2025.
 // Distributed under the Boost Software License, Version 1.0.
-//    (See accompanying file LICENSE.txt or copy at
-//          https://www.boost.org/LICENSE_1_0.txt)
-
 #include <mcoc/web.h>
-#include <fightable/filesystem.h>
-#include <fightable/string.h>
+#include <fightable/day_index.h>
 #include <cJSON.h>
+#include <inttypes.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -15,59 +11,37 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
     const char *sy = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "y");
     const char *sm = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "m");
     const char *sd = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "d");
-    const char *spage = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "page");
-
-    if (sy && sm && sd) {
-        if (!spage) spage = "1";
-
-        int ny = atoi(sy);
-        int nm = atoi(sm);
-        int nd = atoi(sd);
-        int npage = atoi(spage);
-
-        if (npage <= 0) npage = 1;
-
-        char *buffer = (char *)malloc(1024);
-        snprintf(buffer, 1024, "output/%02d/%02d/%02d/listing.txt", ny, nm, nd);
-        FILE *flisting = fopen(buffer, "r");
-
-        if (flisting) {
-            cJSON *js = cJSON_CreateArray();
-            cJSON *js_address_lookup_table = cJSON_CreateArray();
-
-            char *idbuf = (char *)malloc(1024);
-
-            int p1 = (npage - 1) * 100;
-            int p2 = (npage) * 100;
-            int i = 0;
-            while (fgets(buffer, 1024, flisting) != NULL) {
-                size_t address = ftell(flisting) - strlen(buffer);    
-                
-                if (i > p2) {
-                    break;
-                } else if (p1 <= i && i < p2) {
-                    buffer[strlen(buffer) - 1] = 0;
-                    cJSON_AddItemToArray(js, cJSON_CreateString(buffer));
-                
-                    snprintf(idbuf, 1024, "%02d.%02d.%02d_%ld", ny, nm, nd, address);
-                    cJSON_AddItemToArray(js_address_lookup_table, cJSON_CreateString(idbuf));
-                }
-                i += 1;
-            }
-
-            fclose(flisting);
-            free(buffer);
-            free(idbuf);
-
-            cJSON_AddItemToArray(js, js_address_lookup_table);
-
-            char *json_output = cJSON_PrintUnformatted(js);
-            cJSON_Delete(js);
-            return _mcaWebSendDataWithContentType(connection, json_output, strlen(json_output), "application/json", 1);
-        } else {
-            free(buffer);
+    const char *sp = MHD_lookup_connection_value(connection, MHD_GET_ARGUMENT_KIND, "page");
+    if (!sy || !sm || !sd) return MHD_NO;
+    int y=atoi(sy), m=atoi(sm), d=atoi(sd);
+    long page=sp ? strtol(sp,NULL,10) : 1;
+    char path[128];
+    snprintf(path,sizeof(path),"output/%02d/%02d/%02d/listing.txt",y,m,d);
+    FILE *fp=fopen(path,"rb");
+    if (!fp) return MHD_NO;
+    cJSON *js=cJSON_CreateArray(), *ids=cJSON_CreateArray();
+    char *line=NULL, *body=NULL;
+    size_t cap=0;
+    if (js && ids && mca_seek_page(fp,path,page>0 ? page : 1)) {
+        off_t off=ftello(fp);
+        int ok=off>=0;
+        for (unsigned i=0; ok && i<MCA_PAGE_ROWS; ++i) {
+            ssize_t n=getline(&line,&cap,fp);
+            if (n<0) { ok=feof(fp) && !ferror(fp); break; }
+            char id[96];
+            snprintf(id,sizeof(id),"%02d.%02d.%02d_%" PRIu64,y,m,d,(uint64_t)off);
+            off+=n;
+            if (line[n-1]=='\n') line[n-1]='\0';
+            cJSON *msg=cJSON_CreateString(line), *key=cJSON_CreateString(id);
+            if (!msg || !key) { cJSON_Delete(msg); cJSON_Delete(key); ok=0; break; }
+            cJSON_AddItemToArray(js,msg);
+            cJSON_AddItemToArray(ids,key);
+        }
+        if (ok) {
+            cJSON_AddItemToArray(js,ids); ids=NULL;
+            body=cJSON_PrintUnformatted(js);
         }
     }
-
-    return MHD_NO;
+    free(line); fclose(fp); cJSON_Delete(ids); cJSON_Delete(js);
+    return body ? _mcaWebSendDataWithContentType(connection,body,strlen(body),"application/json",1) : MHD_NO;
 }
