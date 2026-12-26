@@ -63,20 +63,25 @@ if (FIGHTABLE_COMPILER STREQUAL "Clang" AND WIN32)
 endif()
 
 if(UNIX)
+    find_package(Threads REQUIRED)
     message(STATUS "Compiling for Unix-like operating systems")
 
     set(FIGHTABLE_TARGET Unix)
 
-    add_executable(mca-translator
+    add_library(mcaparser STATIC
         src/translator/src/atoi.c
         src/translator/src/filter.c
-        src/translator/src/main.c
         src/translator/src/parse.c
         src/translator/src/timestamp.c
         src/translator/src/irssi_specific.c
         src/translator/src/period_gen.c
         src/translator/src/znc_specific.c
         src/translator/src/znc-b_specific.c
+    )
+    target_include_directories(mcaparser PUBLIC src/translator/inc)
+
+    add_executable(mca-translator
+        src/translator/src/main.c
     )
     add_compile_definitions(TARGET_UNIX _FILE_OFFSET_BITS=64)
     add_executable(mca-index-day src/index-day/main.c)
@@ -87,7 +92,7 @@ if(UNIX)
         src/shared/inc
         ${MCA_CJSON_INCLUDE}
     )
-    target_link_libraries(mca-translator fshared ${MCA_CJSON_TARGET})
+    target_link_libraries(mca-translator mcaparser fshared ${MCA_CJSON_TARGET})
 
     add_executable(mca-search
         src/search/src/main.c
@@ -115,13 +120,15 @@ if(UNIX)
         src/web/src/get_embed.c
         src/web/src/message.c
         src/web/src/get_logs_context.c
+        src/web/src/get_updates.c
+        src/web/src/live.c
     )
     target_include_directories(mca-web PRIVATE
         src/web/inc
         src/shared/inc
         ${MCA_CJSON_INCLUDE}
     )
-    target_link_libraries(mca-web fshared ${MCA_CJSON_TARGET} microhttpd)
+    target_link_libraries(mca-web mcaparser fshared ${MCA_CJSON_TARGET} microhttpd Threads::Threads)
 else()
     message(STATUS "Compiling for unknown platform")
     set(FIGHTABLE_TARGET Unknown platform)
@@ -136,6 +143,11 @@ if(BUILD_TESTING)
     target_include_directories(mca-test-day-index PRIVATE src/shared/inc)
     target_link_libraries(mca-test-day-index fshared)
     add_test(NAME day-index COMMAND mca-test-day-index)
+    find_program(NODEJS_EXECUTABLE NAMES nodejs node)
+    if(NODEJS_EXECUTABLE)
+        add_test(NAME frontend-live COMMAND ${NODEJS_EXECUTABLE}
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/frontend_live.js)
+    endif()
     find_package(Python3 3.9 COMPONENTS Interpreter QUIET)
     if(Python3_Interpreter_FOUND AND NOT CMAKE_CROSSCOMPILING)
         if(MCA_PLAYER_INDEX)
@@ -146,6 +158,8 @@ if(BUILD_TESTING)
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/translator_rollover.py $<TARGET_FILE_DIR:mca-translator>)
         add_test(NAME archive-http COMMAND ${Python3_EXECUTABLE} -I
             ${CMAKE_CURRENT_SOURCE_DIR}/tests/archive_http.py $<TARGET_FILE_DIR:mca-web>)
+        add_test(NAME realtime COMMAND ${Python3_EXECUTABLE} -I
+            ${CMAKE_CURRENT_SOURCE_DIR}/tests/realtime.py $<TARGET_FILE_DIR:mca-web>)
     endif()
 endif()
 

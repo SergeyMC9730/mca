@@ -1,5 +1,6 @@
 // Distributed under the Boost Software License, Version 1.0.
 #include <mcoc/web.h>
+#include <mcoc/live.h>
 #include <limits.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -30,11 +31,13 @@ char *_mcaGetMessage(const char *id) {
     if (!mca_parse_id(id,date,&off)) return NULL;
     char path[128];
     snprintf(path,sizeof(path),"output/%02d/%02d/%02d/listing.txt",date[0],date[1],date[2]);
+    _mcaArchiveReadLock();
     FILE *fp=fopen(path,"rb");
-    if (!fp) return NULL;
+    if (!fp) { _mcaArchiveReadUnlock(); return NULL; }
     char *line=NULL; size_t cap=0; ssize_t n=-1;
     if (!off || (!fseeko(fp,(off_t)(off-1),SEEK_SET) && fgetc(fp)=='\n')) n=getline(&line,&cap,fp);
     fclose(fp);
+    _mcaArchiveReadUnlock();
     if (n<2 || (line[0]!='S' && line[0]!='E') || line[1]!=' ') { free(line); return NULL; }
     if (line[n-1]=='\n') line[n-1]='\0';
     return line;

@@ -54,6 +54,8 @@ int _mcaProcessApiGetSearchStatus(struct MHD_Connection *connection, const char 
 int _mcaProcessApiPostGlobalSearch(struct MHD_Connection *connection, const char *req, const char *body);
 int _mcaProcessApiGetEmbed(struct MHD_Connection *connection, const char *req);
 int _mcaProcessApiGetLogsContext(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetLiveInfo(struct MHD_Connection *connection, const char *req);
+int _mcaProcessApiGetUpdates(struct MHD_Connection *connection, const char *req);
 
 int _mcaProcessApiReq(struct MHD_Connection *connection, const char *req, const char *method);
 int _mcaProcessApiPost(struct MHD_Connection *connection, const char *req, struct mca_post_context *ctx);
@@ -84,4 +86,4 @@ enum MHD_Result _mcaIteratePost(void *coninfo_cls, enum MHD_ValueKind kind, cons
 void _mcaRequestCompleted(void *cls, struct MHD_Connection *connection,
                         void **req_cls, enum MHD_RequestTerminationCode toe);
 
-int main();
+int main(int argc, char **argv);

@@ -4,6 +4,7 @@
 //          https://www.boost.org/LICENSE_1_0.txt)
 
 #include <mcoc/web.h>
+#include <mcoc/live.h>
 #include <mcoc/actor_registry.h>
 #include <cJSON.h>
 #include <inttypes.h>
@@ -61,11 +62,13 @@ int _mcaProcessApiGetUserLogs(struct MHD_Connection *connection, const char *req
     };
     struct user_page result = { cJSON_CreateArray(), cJSON_CreateArray() };
     char *json = NULL;
+    _mcaArchiveReadLock();
     if (result.lines && result.ids && !mca_actor_search("output", &query, append_line, &result) &&
         cJSON_AddItemToArray(result.lines, result.ids)) {
         result.ids = NULL; // ownership moved to the outer array
         json = cJSON_PrintUnformatted(result.lines);
     }
+    _mcaArchiveReadUnlock();
     cJSON_Delete(result.lines);
     cJSON_Delete(result.ids);
     free(user);

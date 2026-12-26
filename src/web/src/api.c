@@ -27,6 +27,10 @@ int _mcaProcessApiReq(struct MHD_Connection *connection, const char *req, const 
         return _mcaProcessApiGetEmbed(connection, req);
     } else if (_fStringStartsWith(req, "get_context")) {
         return _mcaProcessApiGetLogsContext(connection, req);
+    } else if (_fStringStartsWith(req, "get_live_info")) {
+        return _mcaProcessApiGetLiveInfo(connection, req);
+    } else if (_fStringStartsWith(req, "get_updates")) {
+        return _mcaProcessApiGetUpdates(connection, req);
     }
     else {
         static const char *error = "404 Not Found";

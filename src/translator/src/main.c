@@ -1,6 +1,7 @@
 
 //          Sergei Baigerov 2026.
 // Distributed under the Boost Software License, Version 1.0.
+#define _XOPEN_SOURCE 700
 //    (See accompanying file LICENSE.txt or copy at
 //          https://www.boost.org/LICENSE_1_0.txt)
 
@@ -10,6 +11,7 @@
 #include <stdlib.h>
 #include <errno.h>
 #include <inttypes.h>
+#include <limits.h>
 #include <unistd.h>
 #include <string.h>
 
@@ -86,6 +88,34 @@ static void free_player_list(rsb_array__pchar *list) {
 }
 
 char *__current_dest = "output";
+
+static int record_logfile_offset(cJSON *db, const char *path, off_t offset) {
+    if (!db || !cJSON_IsObject(db) || offset < 0) return 0;
+    char canonical[PATH_MAX];
+    const char *key = realpath(path, canonical) ? canonical : path;
+    cJSON *logfiles = cJSON_GetObjectItemCaseSensitive(db, "logfiles");
+    if (logfiles && !cJSON_IsObject(logfiles)) return 0;
+    if (!logfiles) {
+        logfiles = cJSON_CreateObject();
+        if (!logfiles || !cJSON_AddItemToObject(db, "logfiles", logfiles)) {
+            cJSON_Delete(logfiles);
+            return 0;
+        }
+    }
+    cJSON *position = cJSON_GetObjectItemCaseSensitive(logfiles, key);
+    if (position && cJSON_IsNumber(position)) {
+        cJSON_SetNumberValue(position, (double)offset);
+        return 1;
+    }
+    if (position) cJSON_DeleteItemFromObjectCaseSensitive(logfiles, key);
+    position = cJSON_CreateNumber((double)offset);
+    if (!position) return 0;
+    if (!cJSON_AddItemToObject(logfiles, key, position)) {
+        cJSON_Delete(position);
+        return 0;
+    }
+    return 1;
+}
 
 struct archive_day {
     struct tm date;
@@ -270,7 +300,8 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
         RSBAddElement_long(e->references, fptr);
     }
 
-    if (ferror(fp)) ok = 0;
+    off_t last_read = ftello(fp);
+    if (ferror(fp) || last_read < 0) ok = 0;
     fclose(fp);
     if (day.listing && !finish_day(&day, path, usp, dst)) ok = 0;
     RSBDestroyplayer_entry(day.entries);
@@ -318,6 +349,7 @@ int process_logfile(const char *path, const char *provider, int timezone_offset,
             ok = 0;
         }
     }
+    ok = ok && record_logfile_offset(global_object, path, last_read);
     ok = ok && write_json(database_path, global_object);
     cJSON_Delete(global_object);
     free_player_list(cur_banned_players);

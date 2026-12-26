@@ -71,7 +71,17 @@ var mca_state = {
     made_link: false,
     link_outdated: false,
     link_url: "",
-    lock_autoupdating: false
+    lock_autoupdating: false,
+    view_kind: "date",
+    listing_complete: false,
+    live_available: false,
+    live_enabled: false,
+    live_cursor: 0,
+    live_timer: null,
+    live_polling: false,
+    live_generation: 0,
+    live_pending: [],
+    live_rendered: new Set()
 }
 
 var idsToMonths = []
@@ -423,6 +433,214 @@ function mcaAppendChat(mlist = ["", ""]) {
     });
 }
 
+
+function mcaLiveSetStatus(mode) {
+    const status = document.getElementById("mca-realtime-status");
+    if (status) status.textContent = mcaTrGet("mca.live." + mode);
+}
+
+function mcaLiveTrackRendered(table) {
+    if (!Array.isArray(table)) return;
+    const count = Math.max(0, table.length - 1);
+    mca_state.listing_complete = count < 100;
+    const ids = table[table.length - 1];
+    if (Array.isArray(ids)) {
+        ids.forEach(id => {
+            if (typeof id === "string") mca_state.live_rendered.add(id);
+        });
+    }
+}
+
+function mcaLiveRecordSender(rec) {
+    if (!rec || typeof rec.message !== "string") return "";
+    const parts = rec.message.trimEnd().split(" ");
+    return parts.length >= 4 ? parts[1] : "";
+}
+
+function mcaLiveRecordMatches(rec) {
+    if (!rec) return false;
+    if (mca_state.view_kind === "date") {
+        return Number(mca_state.selected_year) === rec.y &&
+            Number(mca_state.selected_month) === rec.m &&
+            Number(mca_state.selected_day) === rec.d;
+    }
+    if (mca_state.view_kind === "user" && mca_state.search_username.length >= 3) {
+        const wanted = mca_state.search_username.replace(/[.\/\\]/g, "_").toLowerCase();
+        return mcaLiveRecordSender(rec).toLowerCase() === wanted;
+    }
+    return false;
+}
+
+function mcaLiveApplyBan(rec) {
+    if (!rec || !rec.ban) return;
+    const nick = mcaLiveRecordSender(rec);
+    if (!nick) return;
+    if (rec.ban > 0) {
+        if (!mca_state.banlist.includes(nick)) mca_state.banlist.push(nick);
+    } else if (rec.ban < 0) {
+        mca_state.banlist = mca_state.banlist.filter(name => name !== nick);
+    }
+}
+
+function mcaLiveFlushPending() {
+    if (!mca_state.live_enabled) return;
+    const canAppend = (mca_state.view_kind === "date" || mca_state.view_kind === "user") &&
+        !mca_state.embed_mode && !mca_state.filter_enabled && mca_state.listing_complete &&
+        !(mca_state.view_kind === "user" && mca_state.sort_alg !== 0);
+    if (!canAppend) {
+        mcaLiveSetStatus(mca_state.live_pending.length ? "pending" : (
+            (mca_state.view_kind === "date" || mca_state.view_kind === "user") ? "on" : "paused"));
+        return;
+    }
+    const messages = [];
+    const ids = [];
+    const remaining = [];
+    mca_state.live_pending.forEach(rec => {
+        if (!mcaLiveRecordMatches(rec)) return;
+        if (mca_state.live_rendered.has(rec.id)) return;
+        if (!mca_state.listing_complete) { remaining.push(rec); return; }
+        messages.push(rec.message.replace(/\n$/, ""));
+        ids.push(rec.id);
+    });
+    if (remaining.length || !mca_state.listing_complete) {
+        mca_state.live_pending = remaining;
+        mcaLiveSetStatus("pending");
+        return;
+    }
+    mca_state.live_pending = [];
+    if (messages.length) {
+        ids.forEach(id => mca_state.live_rendered.add(id));
+        const end = document.getElementById("mca_messages_end");
+        if (end) end.remove();
+        mcaAppendChat([...messages, ids]);
+    }
+    mcaLiveSetStatus("on");
+}
+
+function mcaLiveDisable(available = mca_state.live_available) {
+    mca_state.live_generation++;
+    mca_state.live_enabled = false;
+    mca_state.live_available = available;
+    mca_state.live_pending = [];
+    if (mca_state.live_timer) clearTimeout(mca_state.live_timer);
+    mca_state.live_timer = null;
+    const toggle = document.getElementById("mca-realtime-toggle");
+    if (toggle) {
+        toggle.checked = false;
+        toggle.disabled = !available;
+    }
+    mcaLiveSetStatus(available ? "off" : "unavailable");
+}
+
+async function mcaLivePoll() {
+    if (!mca_state.live_enabled) return;
+    const generation = mca_state.live_generation;
+    if (mca_state.live_polling) return;
+    mca_state.live_polling = true;
+    try {
+        const params = new URLSearchParams({ since: String(mca_state.live_cursor) });
+        if (mca_state.view_kind === "date") {
+            params.set("y", String(mca_state.selected_year));
+            params.set("m", String(mca_state.selected_month));
+            params.set("d", String(mca_state.selected_day));
+        } else if (mca_state.view_kind === "user" && mca_state.search_username.length >= 3) {
+            params.set("name", mca_state.search_username);
+        }
+        const raw = await fetch(`${host}/api/mca/v1/get_updates?${params.toString()}`);
+        if (!raw.ok) throw new Error("live HTTP " + raw.status);
+        const data = await raw.json();
+        if (generation !== mca_state.live_generation || !mca_state.live_enabled) return;
+        if (!data.enabled) {
+            mcaLiveDisable(false);
+            return;
+        }
+        mca_state.live_cursor = data.cursor;
+        if (data.reset) {
+            mca_state.live_pending = [];
+            if (mca_state.view_kind === "date" || mca_state.view_kind === "user") {
+                await mcaOpenListing();
+            }
+        } else {
+            let refresh = false;
+            (data.records || []).forEach(rec => {
+                mcaLiveApplyBan(rec);
+                if (!mcaLiveRecordMatches(rec)) return;
+                if (mca_state.view_kind === "user" && mca_state.sort_alg !== 0) {
+                    refresh = true;
+                    return;
+                }
+                if (!mca_state.live_rendered.has(rec.id)) {
+                    mca_state.live_pending.push(rec);
+                    if (mca_state.live_pending.length > 1000) mca_state.live_pending.shift();
+                }
+            });
+            if (refresh) {
+                mca_state.live_pending = [];
+                await mcaOpenListing();
+            } else {
+                mcaLiveFlushPending();
+            }
+        }
+    } catch (err) {
+        if (generation === mca_state.live_generation && mca_state.live_enabled) {
+            console.warn("live update poll failed", err);
+        }
+    } finally {
+        mca_state.live_polling = false;
+        if (generation === mca_state.live_generation && mca_state.live_enabled) {
+            if (mca_state.live_timer) clearTimeout(mca_state.live_timer);
+            mca_state.live_timer = setTimeout(mcaLivePoll, 1000);
+        }
+    }
+}
+
+async function mcaLiveToggle(enabled) {
+    if (!enabled) {
+        mcaLiveDisable();
+        return;
+    }
+    const generation = ++mca_state.live_generation;
+    mca_state.live_pending = [];
+    try {
+        const info_raw = await fetch(`${host}/api/mca/v1/get_live_info`);
+        if (!info_raw.ok) throw new Error("live info HTTP " + info_raw.status);
+        const info = await info_raw.json();
+        if (generation !== mca_state.live_generation) return;
+        if (!info.enabled) {
+            mcaLiveDisable(false);
+            return;
+        }
+        await mcaAskDatabase();
+        mca_state.live_available = true;
+        mca_state.live_enabled = true;
+        mca_state.live_cursor = info.cursor;
+        mcaLiveSetStatus("on");
+        mcaLivePoll();
+    } catch (err) {
+        if (generation === mca_state.live_generation) mcaLiveDisable(false);
+    }
+}
+
+async function mcaLiveInit() {
+    const toggle = document.getElementById("mca-realtime-toggle");
+    if (!toggle) return;
+    toggle.checked = false;
+    toggle.disabled = true;
+    try {
+        const info_raw = await fetch(`${host}/api/mca/v1/get_live_info`);
+        const info = await info_raw.json();
+        mca_state.live_available = !!info.enabled;
+        mca_state.live_cursor = info.cursor || 0;
+        toggle.disabled = !mca_state.live_available;
+        toggle.addEventListener("change", () => mcaLiveToggle(toggle.checked));
+        mcaLiveSetStatus(mca_state.live_available ? "off" : "unavailable");
+    } catch (err) {
+        mca_state.live_available = false;
+        toggle.disabled = true;
+        mcaLiveSetStatus("unavailable");
+    }
+}
+
 async function mcaAskDatabase() {
     if (mca_state.banlist.length == 0) {
         const blist_raw = await fetch(
@@ -448,23 +666,27 @@ async function mcaCreateListingRequest() {
                 `${host}/api/mca/v1/get_logs/?y=${mca_state.selected_year}&m=${mca_state.selected_month}&d=${mca_state.selected_day}&page=${mca_state.page}`
             )
             const ylist = await ylist_raw.json()
-
+            mcaLiveTrackRendered(ylist);
             mcaAppendChat(ylist)
             break;
         }
         case 1: {
-            if (mca_state.search_username.length < 3) return;
+            if (mca_state.search_username.length < 3) {
+                mca_state.have_active_request = false;
+                return;
+            }
 
             const ylist_raw = await fetch(
                 `${host}/api/mca/v1/get_user_logs/?name=${mca_state.search_username}&page=${mca_state.page}&sort=${mca_state.sort_alg}`
             )
             const ylist = await ylist_raw.json()
-
+            mcaLiveTrackRendered(ylist);
             mcaAppendChat(ylist)
             break;
         }
     }
     mca_state.have_active_request = false;
+    if (mca_state.live_enabled) mcaLiveFlushPending();
 }
 
 function mcaPrepareListingCreation(a_page = 1) {
@@ -492,6 +714,9 @@ function mcaPrepareListingCreation(a_page = 1) {
     mca_state.last_mid = 0
     mca_state.page = a_page
     mca_state.prev_timestamp = 0
+    mca_state.listing_complete = false
+    mca_state.live_rendered = new Set()
+    mca_state.live_pending = []
 }
 
 async function mcaOpenListing() {
@@ -562,6 +787,7 @@ function mcaUpdateDateSel(_div_name, _selector_name, _num_list, _callback, _name
 
 function mcaSearchByDate() {
     mca_state.search_mode = 0
+    mca_state.view_kind = "date"
     mcaOpenListing()
 }
 
@@ -615,7 +841,8 @@ async function mcaUpdateYear() {
 function mcaSearchByUsername() {
     var input = document.getElementById("mca_username_input");
 
-    mca_state.search_mode = 1;
+    mca_state.search_mode = 1
+    mca_state.view_kind = "user";
     mca_state.search_username = input.value;
 
     const sortSelector = document.getElementById("mca_search_sorter");
@@ -1012,9 +1239,7 @@ async function mcaPerformContextVisibility() {
     document.getElementById("mca-controller-date-2").hidden = undefined;
     document.getElementById("mca-controller-user-1").hidden = undefined;
     document.getElementById("mca-controller-user-2").hidden = undefined;
-    // document.getElementById("mca-controller-hr").hidden = true;
-    // document.getElementById("mca-next-page-btn").hidden = undefined;
-    // document.getElementById("mca-embed-mode-buttons").hidden = true;
+    mca_state.view_kind = "context";
 
     if (mca_state.embed_mode) {
         await mcaPrepareSearchSystem();
@@ -1161,7 +1386,10 @@ function mcaInit(language = "") {
     if ((test && window.message_table) || (urlParams.has("e"))) {
         console.log("EMBED MODE")
         mca_state.embed_mode = true;
+        mca_state.view_kind = "embed";
     }
+    const liveBox = document.querySelector(".mca_realtime_toggle");
+    if (liveBox && mca_state.embed_mode) liveBox.hidden = true;
 
     mcaTrSelectLanguage(language);
 
@@ -1169,6 +1397,7 @@ function mcaInit(language = "") {
         mcaSyncTheme();
         mcaGetVersion();
         mcaPrepareSearchSystem();
+        mcaLiveInit();
     } else {
         if (test2 || urlParams.has("e")) {
             mcaSyncTheme();

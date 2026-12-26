@@ -72,6 +72,26 @@ const MCA_LOOKUP = {
         "en": "MCA version: $ | ",
         "ru": "Версия MCA: $ | "
     },
+    "mca.live.unavailable": {
+        "en": "live updates are not enabled on this server",
+        "ru": "обновления в реальном времени не включены на сервере"
+    },
+    "mca.live.off": {
+        "en": "off",
+        "ru": "выключено"
+    },
+    "mca.live.on": {
+        "en": "live — waiting for new messages",
+        "ru": "включено — ожидание новых сообщений"
+    },
+    "mca.live.pending": {
+        "en": "live — new messages will appear at the end of the page",
+        "ru": "включено — новые сообщения появятся в конце страницы"
+    },
+    "mca.live.paused": {
+        "en": "live — unavailable in this view",
+        "ru": "включено — недоступно в этом режиме"
+    },
     "mca.message.selected": {
         "en": "S ",
         "ru": "В "

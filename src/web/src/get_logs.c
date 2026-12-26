@@ -1,5 +1,6 @@
 // Distributed under the Boost Software License, Version 1.0.
 #include <mcoc/web.h>
+#include <mcoc/live.h>
 #include <fightable/day_index.h>
 #include <cJSON.h>
 #include <inttypes.h>
@@ -17,8 +18,9 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
     long page=sp ? strtol(sp,NULL,10) : 1;
     char path[128];
     snprintf(path,sizeof(path),"output/%02d/%02d/%02d/listing.txt",y,m,d);
+    _mcaArchiveReadLock();
     FILE *fp=fopen(path,"rb");
-    if (!fp) return MHD_NO;
+    if (!fp) { _mcaArchiveReadUnlock(); return MHD_NO; }
     cJSON *js=cJSON_CreateArray(), *ids=cJSON_CreateArray();
     char *line=NULL, *body=NULL;
     size_t cap=0;
@@ -43,5 +45,6 @@ int _mcaProcessApiGetLogs(struct MHD_Connection *connection, const char *req) {
         }
     }
     free(line); fclose(fp); cJSON_Delete(ids); cJSON_Delete(js);
+    _mcaArchiveReadUnlock();
     return body ? _mcaWebSendDataWithContentType(connection,body,strlen(body),"application/json",1) : MHD_NO;
 }

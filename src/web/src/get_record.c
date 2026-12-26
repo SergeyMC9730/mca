@@ -5,6 +5,7 @@
 //          https://www.boost.org/LICENSE_1_0.txt)
 
 #include <mcoc/web.h>
+#include <mcoc/live.h>
 #include <fightable/filesystem.h>
 #include <stdlib.h>
 #include <string.h>
@@ -19,6 +20,7 @@ int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req) 
 
     char *tmp_buffer = (char *)malloc(1024);
 
+    _mcaArchiveReadLock();
     strlcat(buffer, "[", 1024);
 
     unsigned int p1l = 0;
@@ -43,6 +45,7 @@ int _mcaProcessApiGetRecord(struct MHD_Connection *connection, const char *req) 
 
     strlcat(buffer, "]", 1024);
 
+    _mcaArchiveReadUnlock();
     int ret = _mcaWebSendDataWithContentType(connection, buffer, strlen(buffer), "application/json", 1);
     free(dir_buffer);
     free(tmp_buffer);

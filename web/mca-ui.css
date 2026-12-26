@@ -318,3 +318,18 @@ h3 {
 .mca_padding_a {
     padding-right: 15px;
 }
+
+.mca_realtime_toggle {
+    margin-top: 8px;
+    font-family: Arial, sans-serif;
+    text-align: left;
+}
+.mca_realtime_toggle label {
+    cursor: pointer;
+    user-select: none;
+}
+.mca_realtime_toggle input:disabled + *,
+.mca_realtime_toggle input:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
